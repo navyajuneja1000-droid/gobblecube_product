@@ -18,7 +18,7 @@ dataset (brand names anonymised as supplied); GOAT facts come only from the foun
 ## Deploy (Vercel + Neon, about 10 minutes)
 
 1. Push this folder to a new GitHub repo, then in Vercel: **Add New → Project → Import** it. (Or run `npx vercel` in this folder.)
-2. In the Vercel project: **Storage → Create Database → Neon (Postgres)**. Pick the Mumbai region if offered, and connect it to the project. This adds `DATABASE_URL` automatically. Tables are created on first use.
+2. In the Vercel project: **Storage → Create Database → Neon (Postgres)**. Pick the region Vercel recommends (the app runs in iad1, Washington; keep them the same), and connect it to the project. This adds `DATABASE_URL` automatically. Tables are created on first use.
 3. **Settings → Environment Variables** (Production + Preview):
    - `BRAND_PASSWORD` = a password for the brand workspace
    - `SESSION_SECRET` = 32+ random characters (e.g. run `openssl rand -base64 32`)
