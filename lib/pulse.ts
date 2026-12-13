@@ -96,7 +96,7 @@ function nextTests(demoMode: boolean, all: Resp[], study: Study, saved: Map<stri
     {
       key: 'clarity', title: 'Claim not understood', share: Math.max(share(['unclear']) ?? 0, clarityWrong ?? 0), base: all.length,
       evidence: `${all.filter((r) => r.clarity_correct === false).length} of ${all.length} could not say what the product is for; ${count(['unclear'])} non-choosers said they were unsure what it does.`,
-      test: 'Test the listing title and first image: lead with the hair problem it solves, keep the technology as the reason to believe.',
+      test: 'Run the title test to its minimum sample. If clarity stays low, test the first image as a separate experiment.',
       owner: 'Brand',
       meaning: 'Shoppers cannot tell what the product is for, so the listing loses them before price even matters.',
     },
@@ -197,7 +197,7 @@ export async function pulseData(studyId: string, demo: boolean) {
     },
     arms: { A, B },
     diff: ci,
-    readout: readout(A.completions, B.completions, ci),
+    readout: readout(A.completions, B.completions, ci) + (study.arms.some((a) => a.sp) ? ' A lower price winning more choices shows preference, not that a cut pays: check margin, platform terms and website price first.' : ''),
     minPerArm: MIN_PER_ARM,
     picks: pickTable,
     themes: tagThemes(rows),

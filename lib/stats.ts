@@ -32,9 +32,9 @@ export const MIN_PER_ARM = 30;
 export function readout(nA: number, nB: number, ci: { lo: number; hi: number } | null) {
   if (!nA && !nB) return 'No completed responses yet.';
   if (Math.min(nA, nB) < MIN_PER_ARM)
-    return `Too early to call: fewer than ${MIN_PER_ARM} completed responses in at least one version. Treat any gap as directional only.`;
+    return `Too early to read: fewer than ${MIN_PER_ARM} completed responses in at least one version (a minimum for reporting, not proof). Treat any gap as directional only.`;
   if (!ci) return 'Not enough data.';
-  if (ci.lo > 0) return 'Version B was chosen more often, and the 95% range of the gap stays above zero.';
-  if (ci.hi < 0) return 'Version A was chosen more often, and the 95% range of the gap stays below zero.';
-  return 'No clear winner yet: the 95% range of the gap includes zero.';
+  if (ci.lo > 0) return 'Version B was chosen more often, and the 95% range of the gap stays above zero in this sample. Check the gap is big enough to matter commercially, and remember this is a simulated choice from a convenience sample.';
+  if (ci.hi < 0) return 'Version A was chosen more often, and the 95% range of the gap stays below zero in this sample. Check the gap is big enough to matter commercially, and remember this is a simulated choice from a convenience sample.';
+  return 'No reliable winner: the 95% range of the gap includes zero. This could be too few shoppers, versions that are too similar, or a genuine tie.';
 }

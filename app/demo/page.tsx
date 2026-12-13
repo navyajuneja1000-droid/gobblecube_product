@@ -9,11 +9,11 @@ export const dynamic = 'force-dynamic';
 const STEPS = ['The launch call', 'What data can’t tell us', 'Try the shelf', 'Ask Decode', 'See the evidence', 'The decision'];
 
 const MAP = [
-  ['Repair demand is growing (searches +59–64% on last year), but GOAT’s bond technology is not unique on the shelf', 'Shampoo listing test: benefit-led vs technology-led title, same price and pack', 'Which title and first image to launch with'],
+  ['Repair demand is growing (searches +59–64% on last year), but GOAT’s bond technology is not unique on the shelf', 'Shampoo listing test: benefit-led vs technology-led title, same price and pack', 'Which title to launch with'],
   ['The conditioner sits about 38% above where repair conditioner volume sells; the riskiest call in the plan', 'Conditioner price test: ₹469 (website) vs ₹399 test price, same listing', 'Hold website parity, or check margin for a lower app price'],
   ['GOAT’s ratings and repeat come from its own website, not from app shoppers who have never heard of it', 'Every shopper who skips GOAT says why: unknown brand, price, unclear, not noticed, pack', 'Which fix comes first: trust, clarity, price or visibility'],
   ['No first-party data from quick commerce: platforms keep the customer', 'GOAT Decode by QR: consented questions, helpful votes and unanswered gaps', 'Which answers to add to the listing and pack copy'],
-  ['Both second slots are deferred until the first products earn them', 'Pulse tracks evidence by product and version over time', 'When to release the next slot, on evidence'],
+  ['Both second slots are deferred until the first products earn them', 'Pulse tracks evidence by product and version over time', 'Whether each next product has its own case: demand, buyers, margin'],
 ];
 
 export default async function Tour({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
@@ -137,9 +137,10 @@ export default async function Tour({ searchParams }: { searchParams: Promise<{ s
           <div>
             <div className="eyebrow">Step 6 · The decision</div>
             <h1>What the founder decides with this, before committing stock.</h1>
-            <div className="grid g3" style={{ marginTop: 14 }}>
-              <div className="card"><h3>Listing</h3><p className="small">If the benefit-led title is picked more often with at least 30 shoppers per version, launch with it on all three apps. If neither wins, the title is not the problem: test the first image next.</p></div>
-              <div className="card"><h3>Conditioner price</h3><p className="small">If ₹399 is picked far more than ₹469 and price is the top barrier, run a margin check before any change. If not, hold website parity and stock small as planned.</p></div>
+            <div className="grid g2" style={{ marginTop: 14 }}>
+              <div className="card"><h3>Listing title</h3><p className="small">Use the benefit-led title only if it is picked more often and the 95% range of the gap stays above zero, with a gap big enough to matter. 30 shoppers per version is the minimum before reading results, not proof. If there is no clear preference, the test hasn&apos;t settled it: keep either title and test with more shoppers.</p></div>
+              <div className="card"><h3>Conditioner price</h3><p className="small">More shoppers picking ₹399 shows preference, not that a cut pays. Before any change, check extra demand against margin per unit, platform terms, promo funding and the website price. Until then, hold ₹469 and stock small. ₹399 is a test price, not the plan.</p></div>
+              <div className="card"><h3>Next products</h3><p className="small">Bond Repair doing well does not release Rosemary or a second conditioner. Each must show its own demand, a distinct reason to buy, margin, ops capacity, and that it adds buyers rather than taking Bond Repair&apos;s.</p></div>
               <div className="card"><h3>Product education</h3><p className="small">Get approved answers for the top Decode gaps and put the most common one on the listing. Cheapest fix on the list.</p></div>
             </div>
             <p className="small muted" style={{ marginTop: 16 }}>Market data → hypothesis → shopper test → decision. Built by Navya Juneja for the GobbleCube Growth CSM case. Not connected to GOAT or any quick-commerce platform.</p>

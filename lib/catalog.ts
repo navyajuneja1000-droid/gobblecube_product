@@ -63,7 +63,7 @@ export const STUDIES: Study[] = [
     assignmentLink: 'Repair is the right need to enter, but GOAT\'s technology is not unique on the shelf (maleic, triple-bond and peptide rivals exist). The open question is whether shoppers understand and pick GOAT at ₹509.',
     measures: 'Share of shoppers who pick GOAT; share who can say what it is for; what held others back.',
     limitations: 'Simulated choice, not a purchase. Convenience sample. No ratings, ads or stock-outs shown.',
-    decision: 'Which title and first image to use on Blipto, Instakit and Zepkit at launch.',
+    decision: 'Which listing title to use on Blipto, Instakit and Zepkit at launch. (The image is not tested here.)',
     task: 'Your hair feels damaged and dry after colouring and heat styling. You open a quick-commerce app and search for a shampoo.',
     query: 'damaged hair shampoo',
     arms: [
@@ -94,7 +94,7 @@ export const STUDIES: Study[] = [
     assignmentLink: 'The riskiest call in the plan: GOAT\'s conditioner sits about 38% above where repair conditioner volume sells, and only about ₹3L of sales sit at its price or above.',
     measures: 'Share of shoppers who pick GOAT at each price; price-fairness rating; how many name price as the barrier.',
     limitations: '₹399 is a test price, not a recommendation, and needs a margin check. Simulated choice, not a purchase. A cheaper app price would undercut the website.',
-    decision: 'Hold ₹469 parity, or test a lower app price after checking margin and website conflict.',
+    decision: 'Whether price is a real barrier. A lower price winning more choices is not by itself a reason to cut: it needs a margin, platform-terms and website-price check first.',
     task: 'You already use a repair shampoo and want a conditioner for damaged hair. You search on a quick-commerce app.',
     query: 'damage repair conditioner',
     arms: [
