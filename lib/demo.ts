@@ -34,7 +34,10 @@ const NOTES = [
 export async function ensureDemo(studyId: string) {
   const s = await db();
   const claimed = await s`insert into demo_seed (study_id) values (${studyId}) on conflict do nothing returning study_id`;
-  if (claimed.length) await seed(studyId, 120);
+  if (!claimed.length) return;
+  // Sample shoppers loaded before the marker existed count as seeded.
+  const existing = await s`select 1 from participants where study_id = ${studyId} and is_demo = true and id like 'demo\_%' limit 1`;
+  if (!existing.length) await seed(studyId, 120);
 }
 
 export async function loadDemo(studyId: string, n = 120) {
