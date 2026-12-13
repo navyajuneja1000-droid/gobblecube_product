@@ -14,6 +14,7 @@ export async function GET() {
     session_secret_ok: Boolean(process.env.SESSION_SECRET && process.env.SESSION_SECRET.length >= 16),
     brand_login_ready: brandAuthConfigured(),
     ai_summaries: Boolean(process.env.ANTHROPIC_API_KEY),
+    version: (process.env.VERCEL_GIT_COMMIT_SHA || 'local').slice(0, 7),
   };
   if (dbConfigured()) {
     try {

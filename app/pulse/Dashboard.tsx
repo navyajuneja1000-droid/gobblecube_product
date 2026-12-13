@@ -151,6 +151,13 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
                 ))}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
                   <Link className="btn ghost small" href={`/s/${data.study.id}`} target="_blank">Open shopper link</Link>
+                  {data.mode === 'live' && (
+                    <button className="btn danger small" disabled={!!working} onClick={() => {
+                      const typed = prompt(`This permanently deletes all LIVE responses, shelf views and Decode questions for the ${data.study.category.toLowerCase()} study. Demo data is not affected. Type DELETE to confirm.`);
+                      if (typed === 'DELETE') post('/api/pulse/reset', { study, confirm: 'DELETE' }, 'reset', 'Live data cleared');
+                      else if (typed !== null) setToast('Not cleared: you need to type DELETE exactly.');
+                    }}>Clear live data</button>
+                  )}
                   <button className="btn ghost small" disabled={!!working} onClick={() => post('/api/pulse/study', { study, status: data.study.status === 'active' ? 'paused' : 'active' }, 'status', data.study.status === 'active' ? 'Study paused' : 'Study resumed')}>{data.study.status === 'active' ? 'Pause study' : 'Resume study'}</button>
                 </div>
               </div>
