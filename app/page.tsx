@@ -8,7 +8,7 @@ export default function Home() {
       <div className="wrap">
         <header className="topbar">
           <Logo />
-          <Link className="btn ghost small" href="/pulse">Brand sign in</Link>
+          <Link className="btn ghost small" href="/pulse">Brand workspace (team only)</Link>
         </header>
 
         <section className="hero">
