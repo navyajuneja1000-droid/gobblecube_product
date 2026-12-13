@@ -3,13 +3,32 @@ import postgres from 'postgres';
 type Sql = ReturnType<typeof postgres>;
 const g = globalThis as unknown as { __goatSql?: Sql; __goatSchema?: Promise<void> };
 
+// Vercel storage integrations sometimes add a prefix (e.g. STORAGE_DATABASE_URL, NEON_POSTGRES_URL).
+// Prefer the standard names, then any pooled Postgres URL, then any Postgres URL.
+export function databaseUrl(): string | undefined {
+  const env = process.env;
+  const direct = env.DATABASE_URL || env.POSTGRES_URL;
+  if (direct) return direct;
+  const keys = Object.keys(env).filter((k) => /^[A-Z0-9_]*(DATABASE_URL|POSTGRES_URL)$/.test(k) && /^postgres(ql)?:\/\//.test(env[k] || ''));
+  const pick = keys.find((k) => !/UNPOOLED|NON_POOLING/.test(k)) || keys[0];
+  return pick ? env[pick] : undefined;
+}
+
+export function databaseVar(): string | null {
+  const env = process.env;
+  if (env.DATABASE_URL) return 'DATABASE_URL';
+  if (env.POSTGRES_URL) return 'POSTGRES_URL';
+  const url = databaseUrl();
+  return url ? Object.keys(env).find((k) => env[k] === url) || null : null;
+}
+
 export function dbConfigured() {
-  return Boolean(process.env.DATABASE_URL || process.env.POSTGRES_URL);
+  return Boolean(databaseUrl());
 }
 
 export function sql(): Sql {
   if (!g.__goatSql) {
-    const url = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+    const url = databaseUrl();
     if (!url) throw new Error('DATABASE_NOT_CONFIGURED');
     const local = /localhost|127\.0\.0\.1/.test(url);
     g.__goatSql = postgres(url, {
