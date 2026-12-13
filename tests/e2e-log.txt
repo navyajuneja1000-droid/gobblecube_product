@@ -1,0 +1,31 @@
+PASS session created and stored 
+PASS refresh resumes at task step 
+PASS shelf shows 6 listings 6
+PASS GOAT title matches one of the two arms GOAT bond repair shampoo with rice protein + peptide bond complex, sulphate free
+PASS detail sheet shows GOAT price ₹509 and per-100ml ₹204 
+PASS browser back returns to shelf before submit 
+PASS no GOAT barrier question when GOAT chosen 
+PASS continue disabled until reason picked 
+PASS refresh after submit stays on done 
+PASS FAQ answer shows provenance labels 
+PASS safety boundary triggers 
+PASS unknown question refuses to invent 
+PASS no console errors on mobile journey 
+PASS decline consent path 
+PASS wrong password rejected 
+PASS dashboard completions equal CSV rows 2 vs 2
+PASS double-click submit stored once 
+PASS GOAT picks reconcile 
+PASS no demo rows in live export 
+PASS next-test approval persists 
+PASS live next-test decision not shown in demo 
+PASS demo raw responses show readable labels 
+PASS demo has its own counts 
+PASS live unchanged by demo 
+PASS empty state for study with no data 
+PASS paused study rejects new shoppers 409
+PASS no page errors in dashboard 
+PASS withdrawal removes response from dashboard 1
+PASS QR page renders 4 codes 
+PASS consent reachable by keyboard 
+30/30 passed
