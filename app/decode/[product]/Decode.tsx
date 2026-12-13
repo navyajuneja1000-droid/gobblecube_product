@@ -9,8 +9,9 @@ import type { DecodeProduct, Fact } from '@/lib/decode';
 type Ans = { logId: string; kind: 'answer' | 'safety' | 'unknown'; question: string | null; facts: Fact[]; ai: string | null; asked: string };
 const LABEL = { brief: 'From GOAT’s brand brief', general: 'General haircare info', unknown: 'Not known to us' };
 
-export default function Decode({ product, pair, faqs, reviewed, source, aiEnabled }: {
-  product: DecodeProduct; pair: { slug: string; name: string } | null; faqs: { id: string; question: string }[];
+type Route = { id: string; label: string; entries: string[] };
+export default function Decode({ product, pair, faqs, intents, concerns, reviewed, source, aiEnabled }: {
+  product: DecodeProduct; pair: { slug: string; name: string } | null; faqs: { id: string; question: string }[]; intents: Route[]; concerns: Route[];
   reviewed: string; source: string; aiEnabled: boolean;
 }) {
   const sp = useSearchParams();
@@ -21,24 +22,44 @@ export default function Decode({ product, pair, faqs, reviewed, source, aiEnable
   const [voted, setVoted] = useState<Record<string, boolean>>({});
   const logged = useRef(false);
   const ansRef = useRef<HTMLDivElement>(null);
+  const demo = sp.get('src') === 'demo';
+  const [intent, setIntent] = useState<string | null>(null);
 
   useEffect(() => {
     if (logged.current) return;
     logged.current = true;
     const src = sp.get('src');
-    const source = src === 'qr' || src === 'study' ? src : 'link';
+    const source = src === 'qr' || src === 'study' || src === 'demo' ? src : 'link';
     fetch('/api/decode/open', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ product: product.slug, source }) }).catch(() => {});
   }, [sp, product.slug]);
+
+  async function fetchAnswer(body: { question?: string; entryId?: string }, shown: string): Promise<Ans> {
+    const res = await fetch('/api/decode/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ product: product.slug, demo, ...body }) });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data?.error?.message || 'Could not get an answer. Please try again.');
+    return { ...data, asked: shown };
+  }
 
   async function ask(body: { question?: string; entryId?: string }, shown: string) {
     if (busy) return;
     setBusy(true); setErr(null);
     try {
-      const res = await fetch('/api/decode/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ product: product.slug, ...body }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data?.error?.message || 'Could not get an answer. Please try again.');
-      setAnswers((a) => [{ ...data, asked: shown }, ...a].slice(0, 6));
+      const a = await fetchAnswer(body, shown);
+      setAnswers((x) => [a, ...x].slice(0, 6));
       setQ('');
+      requestAnimationFrame(() => ansRef.current?.focus());
+    } catch (e) {
+      setErr(e instanceof TypeError ? 'You seem to be offline. Please try again.' : (e as Error).message);
+    } finally { setBusy(false); }
+  }
+
+  async function askMany(entries: string[]) {
+    if (busy || !entries.length) return;
+    setBusy(true); setErr(null);
+    try {
+      const got: Ans[] = [];
+      for (const id of entries) got.push(await fetchAnswer({ entryId: id }, faqs.find((f) => f.id === id)?.question || id));
+      setAnswers((x) => [...got, ...x].slice(0, 6));
       requestAnimationFrame(() => ansRef.current?.focus());
     } catch (e) {
       setErr(e instanceof TypeError ? 'You seem to be offline. Please try again.' : (e as Error).message);
@@ -61,6 +82,7 @@ export default function Decode({ product, pair, faqs, reviewed, source, aiEnable
               <div className="eyebrow" style={{ color: '#c9d6cc' }}>Product explained</div>
               <h1 style={{ fontSize: '1.7rem' }}>{product.name}</h1>
               <div className="small muted">{product.pack} · MRP ₹{product.mrp} · sulphate-free</div>
+              <div className="tiny muted">Proposed app price ₹{product.sp}, same as GOAT&apos;s website average</div>
             </div>
           </div>
         </div>
@@ -73,16 +95,39 @@ export default function Decode({ product, pair, faqs, reviewed, source, aiEnable
           <p className="tiny muted" style={{ margin: '8px 0 0' }}>On GOAT&apos;s website: rated {product.rating}/5, and {Math.round(product.repeat * 100)}% of buyers re-order within 90 days.</p>
         </section>
 
+        <section aria-labelledby="why-h" style={{ marginBottom: 18 }}>
+          <h2 id="why-h" style={{ fontSize: '1.1rem' }}>What brings you here?</h2>
+          <div className="chips" role="group" aria-label="What brings you here">
+            {intents.map((i) => (
+              <button key={i.id} type="button" className="chip" aria-pressed={intent === i.id} disabled={busy}
+                onClick={() => { setIntent(i.id); if (i.entries.length) askMany(i.entries); }}>{i.label}</button>
+            ))}
+          </div>
+          {intent === 'concern' && (
+            <div className="card" style={{ padding: 14 }}>
+              <div className="small" style={{ marginBottom: 6 }}><b>What&apos;s your main concern?</b> We&apos;ll tell you honestly if this isn&apos;t the right product.</div>
+              <div className="chips" role="group" aria-label="Main hair concern">
+                {concerns.map((c) => <button key={c.id} type="button" className="chip" disabled={busy} onClick={() => askMany(c.entries)}>{c.label}</button>)}
+              </div>
+              <div className="tiny muted">We can&apos;t diagnose hair or scalp conditions. Please don&apos;t share health details here.</div>
+            </div>
+          )}
+        </section>
+
         <section aria-labelledby="ask-h">
-          <h2 id="ask-h" style={{ fontSize: '1.1rem' }}>Ask a question</h2>
+          <h2 id="ask-h" style={{ fontSize: '1.1rem' }}>Or ask in your own words</h2>
           <form onSubmit={(e) => { e.preventDefault(); if (q.trim().length >= 2) ask({ question: q.trim() }, q.trim()); }} style={{ display: 'flex', gap: 8 }}>
             <label htmlFor="q" className="sr-only">Your question</label>
             <input id="q" type="text" value={q} maxLength={300} onChange={(e) => setQ(e.target.value)} placeholder="e.g. Is it safe for coloured hair?" autoComplete="off" />
             <button className="btn" disabled={busy || q.trim().length < 2} aria-label="Ask">{busy ? <span className="spinner" /> : 'Ask'}</button>
           </form>
-          <div className="chips" aria-label="Common questions">
-            {faqs.map((f) => <button key={f.id} type="button" className="chip" disabled={busy} onClick={() => ask({ entryId: f.id }, f.question)}>{f.question}</button>)}
-          </div>
+          <details style={{ margin: '10px 0' }}>
+            <summary className="small">See all {faqs.length} common questions</summary>
+            <div className="chips" aria-label="Common questions">
+              {faqs.map((f) => <button key={f.id} type="button" className="chip" disabled={busy} onClick={() => ask({ entryId: f.id }, f.question)}>{f.question}</button>)}
+            </div>
+          </details>
+          <div className="tiny muted">Please don&apos;t type personal or health details.</div>
           {err && <div className="notice err" role="alert">{err}</div>}
         </section>
 
@@ -116,10 +161,16 @@ export default function Decode({ product, pair, faqs, reviewed, source, aiEnable
           <section className="card" style={{ marginTop: 18, background: '#eef3ee' }}>
             <h2 style={{ fontSize: '1rem' }}>Part of the Bond Repair range</h2>
             <p className="small" style={{ margin: '0 0 8px' }}>The range also includes the {pair.name}. Use it only if you need that step.</p>
-            <Link href={`/decode/${pair.slug}?src=link`} className="small">Decode the {pair.name}</Link>
+            <Link href={`/decode/${pair.slug}?src=${demo ? 'demo' : 'link'}`} className="small">Decode the {pair.name}</Link>
           </section>
         )}
 
+        {demo && (
+          <div style={{ marginTop: 18, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Link className="btn" href="/demo?step=5">Next: see it in Pulse</Link>
+            <Link className="btn ghost" href="/demo?step=4">Back to the tour</Link>
+          </div>
+        )}
         <footer className="tiny muted" style={{ marginTop: 24 }}>
           Answers use approved facts only. Source: {source}. Last reviewed {reviewed}.
           {aiEnabled ? ' Short summaries are AI-written from those facts.' : ''} Not medical advice. Prototype: not an official GOAT page.{' '}

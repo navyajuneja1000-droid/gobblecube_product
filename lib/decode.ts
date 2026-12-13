@@ -126,7 +126,44 @@ export const KB: KBEntry[] = [
       { text: 'GOAT is a D2C haircare brand founded in 2023. It has sold on its own website so far.', provenance: 'brief' },
     ],
   },
+  {
+    id: 'frizz',
+    question: 'Will it help with frizz?',
+    keywords: ['frizz', 'frizzy', 'humidity', 'puffy', 'smooth', 'smoothing', 'flyaways'],
+    facts: [
+      { text: 'Bond Repair is positioned for damaged hair. GOAT does not currently have a product made for frizz.', provenance: 'brief' },
+      { text: 'Frizz often comes with dryness or damage, but it has other causes too, like humidity and hair texture. We cannot promise this product will fix frizz.', provenance: 'general' },
+    ],
+  },
+  {
+    id: 'value',
+    question: 'Why does it cost more than some other shampoos?',
+    keywords: ['why expensive', 'why so expensive', 'worth it', 'premium', 'cheaper', 'value for money', 'why pay', 'costs more'],
+    facts: [
+      { text: 'You pay for the rice-protein + peptide bond repair complex in a sulphate-free formula. On GOAT\'s website the shampoo is rated 4.5/5 and 31% of buyers re-order within 90 days; the conditioner 4.4/5 and 27%.', provenance: 'brief' },
+      { text: 'A fair way to compare is price per 100 ml. Mass-market repair shampoos cost less per 100 ml; premium repair shampoos with bond technology often cost more.', provenance: 'general' },
+      { text: 'We have no test showing GOAT works better than any specific rival, so we will not claim it does.', provenance: 'unknown' },
+    ],
+  },
 ];
+
+// Short intent-led journeys: each intent opens a small set of approved answers.
+export const INTENTS = [
+  { id: 'understand', label: 'What is bond repair?', entries: ['what-is-bond-repair'] },
+  { id: 'concern', label: 'Is it right for my hair concern?', entries: [] as string[] },
+  { id: 'ingredients', label: "What's in it?", entries: ['ingredients', 'sulphate-free'] },
+  { id: 'routine', label: 'Do I need the shampoo and conditioner?', entries: ['routine'] },
+  { id: 'value', label: 'Is it worth the price?', entries: ['value', 'price'] },
+  { id: 'bought', label: 'I bought it. How do I use it?', entries: ['how-to-use', 'results-time'] },
+];
+
+export const CONCERN_ROUTES = [
+  { id: 'damage', label: 'Damage or breakage', entries: ['suitability'] },
+  { id: 'frizz', label: 'Frizz or dryness', entries: ['frizz'] },
+  { id: 'hairfall', label: 'Hair fall', entries: ['hairfall'] },
+  { id: 'dandruff', label: 'Dandruff or itchy scalp', entries: ['dandruff'] },
+];
+
 
 // Questions that need a professional, not a product page.
 const SAFETY_TERMS = ['allergy', 'allergic', 'rash', 'burning', 'burn', 'bleeding', 'blood', 'swelling', 'infection', 'pregnant', 'pregnancy', 'breastfeeding', 'medicine', 'medication', 'eczema', 'psoriasis', 'alopecia', 'patches', 'pain', 'wound', 'doctor', 'cure', 'treat', 'disease'];

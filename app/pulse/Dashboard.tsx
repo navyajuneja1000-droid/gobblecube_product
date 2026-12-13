@@ -13,9 +13,9 @@ type Arm = {
   barriers: { id: string; label: string; count: number }[]; barrierBase: number;
   goatReasons: { id: string; label: string; count: number }[]; goatPickers: number; medianTimeS: number | null;
 };
-type NextTest = { key: string; title: string; signal: string; evidence: string; share: number | null; base: number; level: string; test: string; owner: string; status: string; note: string | null; caveat?: string };
+type NextTest = { key: string; title: string; meaning: string; confidence: string; signal: string; evidence: string; share: number | null; base: number; level: string; test: string; owner: string; status: string; note: string | null; caveat?: string };
 type Data = {
-  study: { id: string; name: string; hypothesis: string; variable: string; arms: { id: string; label: string; goatTitle: string }[]; status: string; category: string; goatPrice: number; goatPack: number };
+  study: { id: string; name: string; hypothesis: string; variable: string; businessQuestion: string; assignmentLink: string; measures: string; limitations: string; decision: string; prices: number[]; arms: { id: string; label: string; goatTitle: string; note: string | null }[]; status: string; category: string; goatPrice: number; goatPack: number };
   mode: 'live' | 'demo';
   totals: { started: number; exposures: number; completions: number; declined: number; dropOff: number };
   arms: { A: Arm; B: Arm };
@@ -56,9 +56,9 @@ function Bars({ rows, base, arm }: { rows: { label: string; count: number }[]; b
   );
 }
 
-export default function Dashboard({ studies }: { studies: { id: string; name: string; category: string }[] }) {
-  const [study, setStudy] = useState(studies[0].id);
-  const [mode, setMode] = useState<'live' | 'demo'>('live');
+export default function Dashboard({ studies, readOnly = false, initialStudy }: { studies: { id: string; name: string; category: string }[]; readOnly?: boolean; initialStudy?: string }) {
+  const [study, setStudy] = useState(initialStudy && studies.some((x) => x.id === initialStudy) ? initialStudy : studies[0].id);
+  const [mode, setMode] = useState<'live' | 'demo'>(readOnly ? 'demo' : 'live');
   const [data, setData] = useState<Data | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
@@ -70,7 +70,7 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
     if (!quiet) setLoading(true);
     try {
       const r = await fetch(`/api/pulse/data?study=${encodeURIComponent(study)}&mode=${mode}`, { cache: 'no-store' });
-      if (r.status === 401) { window.location.reload(); return; }
+      if (r.status === 401 && !readOnly) { window.location.reload(); return; }
       const d = await r.json();
       if (!r.ok) throw new Error(d?.error?.message || 'Could not load data.');
       setData(d); setErr(null);
@@ -105,23 +105,31 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
   return (
     <main className="wrap" style={{ paddingBottom: 60 }}>
       <div className="pulse-top">
-        <Logo sub="Consumer Pulse" />
+        <Logo sub={readOnly ? 'Consumer Pulse demo' : 'Consumer Pulse'} />
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
           <div className="seg" role="group" aria-label="Study">
             {studies.map((s) => <button key={s.id} aria-pressed={study === s.id} onClick={() => setStudy(s.id)}>{s.category}</button>)}
           </div>
-          <div className="seg" role="group" aria-label="Data source">
-            <button aria-pressed={mode === 'live'} onClick={() => setMode('live')}>Live</button>
-            <button aria-pressed={mode === 'demo'} onClick={() => setMode('demo')}>Demo</button>
-          </div>
-          <a className="btn ghost small" href={`/api/pulse/export?study=${study}&mode=${mode}`}>Export CSV</a>
-          <button className="btn ghost small" onClick={async () => { await fetch('/api/pulse/logout', { method: 'POST' }); window.location.reload(); }}>Sign out</button>
+          {!readOnly && (
+            <div className="seg" role="group" aria-label="Data source">
+              <button aria-pressed={mode === 'live'} onClick={() => setMode('live')}>Live</button>
+              <button aria-pressed={mode === 'demo'} onClick={() => setMode('demo')}>Demo</button>
+            </div>
+          )}
+          {!readOnly && <a className="btn ghost small" href={`/api/pulse/export?study=${study}&mode=${mode}`}>Export CSV</a>}
+          {!readOnly && <button className="btn ghost small" onClick={async () => { await fetch('/api/pulse/logout', { method: 'POST' }); window.location.reload(); }}>Sign out</button>}
+          {readOnly && <Link className="btn ghost small" href="/demo?step=6">Back to the tour</Link>}
         </div>
       </div>
 
       {err && <div className="notice err" role="alert" style={{ marginBottom: 14 }}>{err} <button className="linkbtn" onClick={() => load()}>Retry</button></div>}
 
-      {mode === 'demo' && (
+      {readOnly && (
+        <div className="notice" style={{ marginBottom: 16 }}>
+          <span className="pill demo">Demo data</span> A read-only view for visitors. It shows sample shoppers plus anyone who took the demo shelf run, never real research. The brand&apos;s real workspace is password-protected.
+        </div>
+      )}
+      {mode === 'demo' && !readOnly && (
         <div className="notice" style={{ marginBottom: 16, display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
           <span><span className="pill demo">Demo data</span> Synthetic records generated to show how this dashboard reads. They are not shopper research and never appear in Live.</span>
           <span style={{ display: 'flex', gap: 8 }}>
@@ -144,13 +152,24 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
                 <h1 style={{ fontSize: '1.5rem' }}>{data.study.name}</h1>
                 <p className="small" style={{ margin: '4px 0' }}><b>Hypothesis.</b> {data.study.hypothesis}</p>
                 <p className="small muted" style={{ margin: 0 }}><b>What changes.</b> {data.study.variable} Each shopper is randomly assigned a version once, and the shelf order is shuffled per shopper.</p>
+                <details style={{ marginTop: 8 }}>
+                  <summary className="small"><b>Why this test exists</b></summary>
+                  <table className="table" style={{ marginTop: 6 }}><tbody>
+                    <tr><td style={{ width: 150 }}><b>Business question</b></td><td>{data.study.businessQuestion}</td></tr>
+                    <tr><td><b>From the launch analysis</b></td><td>{data.study.assignmentLink}</td></tr>
+                    <tr><td><b>Measured by</b></td><td>{data.study.measures}</td></tr>
+                    <tr><td><b>Decision it informs</b></td><td>{data.study.decision}</td></tr>
+                    <tr><td><b>Limits</b></td><td>{data.study.limitations}</td></tr>
+                  </tbody></table>
+                </details>
               </div>
               <div style={{ flex: '0 1 340px' }} className="small">
                 {data.study.arms.map((a) => (
-                  <div key={a.id} style={{ marginBottom: 8 }}><span className="pill" style={{ background: a.id === 'A' ? '#d9e6dd' : '#f6e6c6' }}>Version {a.id} · {a.label}</span><div className="muted" style={{ marginTop: 2 }}>&ldquo;{a.goatTitle}&rdquo;</div></div>
+                  <div key={a.id} style={{ marginBottom: 8 }}><span className="pill" style={{ background: a.id === 'A' ? '#d9e6dd' : '#f6e6c6' }}>Version {a.id} · {a.label}</span><div className="muted" style={{ marginTop: 2 }}>&ldquo;{a.goatTitle}&rdquo; · ₹{data.study.prices[data.study.arms.indexOf(a)]}</div>{a.note && <div className="tiny" style={{ color: 'var(--amber)' }}>{a.note}</div>}</div>
                 ))}
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
-                  <Link className="btn ghost small" href={`/s/${data.study.id}`} target="_blank">Open shopper link</Link>
+                  <Link className="btn ghost small" href={readOnly ? `/s/${data.study.id}?demo=1` : `/s/${data.study.id}`} target="_blank">{readOnly ? 'Try the shelf (demo run)' : 'Open shopper link'}</Link>
+                  {!readOnly && <>
                   {data.mode === 'live' && (
                     <button className="btn danger small" disabled={!!working} onClick={() => {
                       const typed = prompt(`This permanently deletes all LIVE responses, shelf views and Decode questions for the ${data.study.category.toLowerCase()} study. Demo data is not affected. Type DELETE to confirm.`);
@@ -159,6 +178,7 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
                     }}>Clear live data</button>
                   )}
                   <button className="btn ghost small" disabled={!!working} onClick={() => post('/api/pulse/study', { study, status: data.study.status === 'active' ? 'paused' : 'active' }, 'status', data.study.status === 'active' ? 'Study paused' : 'Study resumed')}>{data.study.status === 'active' ? 'Pause study' : 'Resume study'}</button>
+                  </>}
                 </div>
               </div>
             </div>
@@ -174,6 +194,29 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
             </section>
           ) : A && B && (
             <>
+              <section className="card" style={{ marginBottom: 16, background: '#fbf8f1' }}>
+                <div className="eyebrow">What this means for GOAT</div>
+                <h2>{(() => {
+                  const sig = data.nextTests.filter((t) => t.level === 'signal');
+                  return sig.length ? `${sig.length} issue${sig.length > 1 ? 's' : ''} worth acting on` : 'No clear issue yet';
+                })()}</h2>
+                <p className="small" style={{ margin: '0 0 4px' }}><b>Result so far:</b> GOAT picked by {A.goat.count} of {A.completions} in Version A and {B.goat.count} of {B.completions} in Version B. {data.readout}</p>
+                <p className="tiny muted" style={{ margin: '0 0 10px' }}>Rules, not AI: an issue becomes a signal at 25% or more of at least 10 shoppers. Every number links to the raw responses below.</p>
+                <div style={{ display: 'grid', gap: 10 }}>
+                  {data.nextTests.filter((t) => t.level !== 'none').slice(0, 3).map((t) => (
+                    <div key={t.key} className="card" style={{ padding: 14 }}>
+                      <div><b>{t.title}</b> <span className={`pill ${t.level === 'signal' ? 'warn' : 'grey'}`}>{t.level === 'signal' ? 'Signal' : 'Watch'} · {t.signal}</span></div>
+                      <table className="table" style={{ marginTop: 6 }}><tbody>
+                        <tr><td style={{ width: 120 }} className="muted">Evidence</td><td>{t.evidence}</td></tr>
+                        <tr><td className="muted">What it means</td><td>{t.meaning}</td></tr>
+                        <tr><td className="muted">Do next</td><td><b>{t.test}</b>{t.caveat && <div className="tiny" style={{ color: 'var(--amber)' }}>{t.caveat}</div>}</td></tr>
+                        <tr><td className="muted">Confidence</td><td>{t.confidence}</td></tr>
+                      </tbody></table>
+                    </div>
+                  ))}
+                </div>
+              </section>
+
               <section className="grid g4" style={{ marginBottom: 16 }}>
                 <div className="card"><div className="eyebrow">Started</div><div className="metric">{data.totals.started}</div><div className="tiny muted">gave consent · {data.totals.declined} declined</div></div>
                 <div className="card"><div className="eyebrow">Saw the shelf</div><div className="metric">{data.totals.exposures}</div><div className="tiny muted">A {A.exposures} · B {B.exposures}</div></div>
@@ -224,7 +267,7 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
                   <table className="table" style={{ marginTop: 6 }}>
                     <thead><tr><th></th><th className="num">Version A</th><th className="num">Version B</th></tr></thead>
                     <tbody>
-                      <tr><td>Average price rating (1 to 5) for ₹{data.study.goatPrice} / {data.study.goatPack} ml</td><td className="num">{A.valueMean?.toFixed(2) ?? '–'}</td><td className="num">{B.valueMean?.toFixed(2) ?? '–'}</td></tr>
+                      <tr><td>Average price rating (1 to 5) for GOAT&apos;s price{data.study.prices[0] !== data.study.prices[1] ? ` (A ₹${data.study.prices[0]}, B ₹${data.study.prices[1]})` : ` (₹${data.study.prices[0]} / ${data.study.goatPack} ml)`}</td><td className="num">{A.valueMean?.toFixed(2) ?? '–'}</td><td className="num">{B.valueMean?.toFixed(2) ?? '–'}</td></tr>
                       <tr><td>Said &ldquo;a bit high&rdquo; or &ldquo;too expensive&rdquo;</td><td className="num">{pct(A.valueLow)}</td><td className="num">{pct(B.valueLow)}</td></tr>
                       <tr><td>Correctly said what it is for</td><td className="num">{pct(A.clarity.share)} <span className="tiny muted">({A.clarity.correct}/{A.clarity.answered})</span></td><td className="num">{pct(B.clarity.share)} <span className="tiny muted">({B.clarity.correct}/{B.clarity.answered})</span></td></tr>
                     </tbody>
@@ -237,7 +280,7 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
               <section className="card" style={{ marginBottom: 16 }}>
                 <div className="eyebrow">Recommended next tests</div>
                 <h2>What each objection points to</h2>
-                <p className="small muted">Rules, not AI: an objection is marked as a signal once it reaches 25% of its base with at least 10 shoppers. Approve or reject each one; the decision is saved.</p>
+                <p className="small muted">Rules, not AI: an objection is marked as a signal once it reaches 25% of its base with at least 10 shoppers. {readOnly ? 'In the brand workspace each one can be approved, rejected and assigned an owner.' : 'Approve or reject each one; the decision is saved.'}</p>
                 <div style={{ display: 'grid', gap: 10, marginTop: 8 }}>
                   {data.nextTests.map((t) => {
                     const e = edits[t.key] ?? { status: t.status, owner: t.owner };
@@ -251,6 +294,7 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
                             <div className="small"><b>Next test:</b> {t.test}</div>
                             {t.caveat && <div className="tiny" style={{ color: 'var(--amber)', marginTop: 4 }}>{t.caveat}</div>}
                           </div>
+                          {readOnly ? <div className="small muted" style={{ minWidth: 160 }}>Owner: {t.owner}<br />Status: {t.status}</div> :
                           <div style={{ display: 'grid', gap: 6, alignContent: 'start', minWidth: 210 }}>
                             <label className="tiny muted" htmlFor={`st-${t.key}`}>Status</label>
                             <select id={`st-${t.key}`} value={e.status} onChange={(ev) => setEdits({ ...edits, [t.key]: { ...e, status: ev.target.value } })} style={{ padding: 8, borderRadius: 10, border: '1px solid var(--line)' }}>
@@ -259,7 +303,7 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
                             <label className="tiny muted" htmlFor={`ow-${t.key}`}>Owner</label>
                             <input id={`ow-${t.key}`} type="text" value={e.owner} maxLength={60} onChange={(ev) => setEdits({ ...edits, [t.key]: { ...e, owner: ev.target.value } })} style={{ padding: 8 }} />
                             <button className="btn small" disabled={!dirty || !!working} onClick={async () => { if (await post('/api/pulse/next-test', { study, key: t.key, status: e.status, owner: e.owner, mode }, 'nt', 'Saved')) { const n = { ...edits }; delete n[t.key]; setEdits(n); } }}>Save</button>
-                          </div>
+                          </div>}
                         </div>
                       </div>
                     );
@@ -307,7 +351,7 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
               <section className="card">
                 <div className="eyebrow">Raw responses</div>
                 <h2>Latest {data.recent.length}</h2>
-                <p className="small muted">No names or contact details are collected. Delete a response if a shopper asks.</p>
+                <p className="small muted">{readOnly ? 'Demo records: sample shoppers plus demo shelf runs. No names or contact details are ever collected.' : 'No names or contact details are collected. Delete a response if a shopper asks.'}</p>
                 <div className="scroll-x"><table className="table">
                   <thead><tr><th>When</th><th>Ver.</th><th>Picked</th><th>Reason given</th><th className="num">Price</th><th>Feedback</th><th></th></tr></thead>
                   <tbody>{data.recent.map((r) => (
@@ -315,7 +359,7 @@ export default function Dashboard({ studies }: { studies: { id: string; name: st
                       <td className="tiny">{new Date(r.at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</td>
                       <td>{r.arm}</td><td>{r.choseGoat ? <b>GOAT</b> : r.choice}</td><td className="small">{r.choseGoat ? r.reasons.join(', ') || '–' : r.barriers.join(', ') || '–'}</td>
                       <td className="num">{r.value ?? '–'}</td><td className="small" style={{ maxWidth: 280 }}>{r.feedback || ''}</td>
-                      <td><button className="linkbtn tiny" disabled={!!working} onClick={() => { if (confirm('Delete this response permanently?')) post('/api/pulse/response', { sessionId: r.id }, 'del', 'Response deleted'); }}>Delete</button></td>
+                      <td>{!readOnly && <button className="linkbtn tiny" disabled={!!working} onClick={() => { if (confirm('Delete this response permanently?')) post('/api/pulse/response', { sessionId: r.id }, 'del', 'Response deleted'); }}>Delete</button>}</td>
                     </tr>))}</tbody>
                 </table></div>
               </section>

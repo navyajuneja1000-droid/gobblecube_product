@@ -10,6 +10,7 @@ const Body = z.object({
   consent: z.literal(true),
   consentVersion: z.literal(CONSENT_VERSION),
   concern: z.enum(CONCERNS.map((c) => c.id) as [string, ...string[]]).nullable().optional(),
+  demo: z.boolean().optional(),
   familiarity: z.enum(FAMILIARITY.map((c) => c.id) as [string, ...string[]]).nullable().optional(),
 });
 
@@ -19,16 +20,17 @@ export const POST = handler(async (req: Request) => {
   if (!parsed.success) return fail(400, 'invalid', 'Please give consent and answer with the options shown.');
   const study = getStudy(parsed.data.studyId);
   if (!study) return fail(404, 'no_study', 'This study does not exist.');
-  if ((await studyStatus(study.id)) !== 'active') return fail(409, 'paused', 'This study is paused and not taking new responses right now.');
+  if (!parsed.data.demo && (await studyStatus(study.id)) !== 'active') return fail(409, 'paused', 'This study is paused and not taking new responses right now.');
 
   const id = newId(12);
   const token = newId(24);
   const arm = randomArm();
   const order = shuffledOrder(study);
   const s = await db();
-  await s`insert into participants (id, token_hash, study_id, arm, product_order, consent_version, concern, familiarity)
+  const demo = parsed.data.demo === true;
+  await s`insert into participants (id, token_hash, study_id, arm, product_order, consent_version, concern, familiarity, is_demo)
           values (${id}, ${hashToken(token)}, ${study.id}, ${arm}, ${s.json(order)}, ${CONSENT_VERSION},
-                  ${parsed.data.concern ?? null}, ${parsed.data.familiarity ?? null})`;
-  await s`insert into events (session_id, study_id, arm, type) values (${id}, ${study.id}, ${arm}, 'consent')`;
+                  ${parsed.data.concern ?? null}, ${parsed.data.familiarity ?? null}, ${demo})`;
+  await s`insert into events (session_id, study_id, arm, type, is_demo) values (${id}, ${study.id}, ${arm}, 'consent', ${demo})`;
   return json({ sessionId: id, token, shelf: buildShelf(study, arm, order) }, 201);
 });

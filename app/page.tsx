@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import Logo from '@/components/Logo';
 import Bottle from '@/components/Bottle';
-import { STUDIES } from '@/lib/catalog';
 
 export default function Home() {
   return (
@@ -14,16 +13,15 @@ export default function Home() {
 
         <section className="hero">
           <div>
-            <div className="eyebrow">Prototype for the GOAT quick-commerce launch</div>
-            <h1>Find out why shoppers pick, or skip, GOAT before spending on stock and ads.</h1>
+            <div className="eyebrow">GOAT · quick-commerce launch</div>
+            <h1>Test the launch plan with shoppers before committing stock.</h1>
             <p className="muted">
-              The launch plan puts Bond Repair Shampoo and Conditioner on three apps. The data shows where to play. It cannot show
-              whether a shopper who has never heard of GOAT will choose it on a crowded shelf. Growth Lab tests that cheaply, then
-              feeds every answer back to the brand.
+              The launch analysis picks bond repair, at website prices, on Blipto, Instakit and Zepkit. Sales data can&apos;t say whether a shopper who has
+              never heard of GOAT will understand it, or pay for it, on a crowded app shelf. Growth Lab tests exactly that, then turns the answers into GOAT&apos;s next decision.
             </p>
             <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 16 }}>
-              <Link className="btn" href={`/s/${STUDIES[0].id}`}>Try the shopper study</Link>
-              <Link className="btn ghost" href="/decode/bond-repair-shampoo?src=link">Open GOAT Decode</Link>
+              <Link className="btn" href="/demo">Take the 2-minute tour</Link>
+              <Link className="btn ghost" href="/pulse/demo">Jump to the Pulse demo</Link>
             </div>
           </div>
           <div className="card" style={{ display: 'flex', justifyContent: 'center', gap: 12, background: '#efeadf' }}>
@@ -32,36 +30,35 @@ export default function Home() {
           </div>
         </section>
 
-        <section className="loop">
+        <section className="loop" aria-label="How it works">
           <div className="card">
-            <div className="step-n">01</div>
+            <div className="step-n">01 · Test</div>
             <h3>Shelf Simulator</h3>
-            <p className="small muted">Shoppers search a realistic shelf of real rival listings from the case data. Each person is randomly shown one version of the GOAT listing. Nothing else changes, so a difference in picks points to the listing.</p>
-            <Link href={`/s/${STUDIES[0].id}`} className="small">Shampoo study</Link> · <Link href={`/s/${STUDIES[1].id}`} className="small">Conditioner study</Link>
+            <p className="small muted">A realistic search shelf of real rival listings from the case data. Each shopper randomly sees one version of the GOAT listing. Running now: the shampoo title (benefit vs technology) and the conditioner price (₹469 vs ₹399).</p>
+            <Link href="/s/shampoo-copy-v1?demo=1" className="small">Try a demo run</Link>
           </div>
           <div className="card">
-            <div className="step-n">02</div>
+            <div className="step-n">02 · Explain</div>
             <h3>GOAT Decode</h3>
-            <p className="small muted">A QR on the pack or listing opens plain answers about bond repair, price and routine. Every answer shows whether it comes from the brand brief, general haircare knowledge, or is simply unknown.</p>
-            <Link href="/decode/bond-repair-shampoo?src=link" className="small">Shampoo</Link> · <Link href="/decode/bond-repair-conditioner?src=link" className="small">Conditioner</Link> · <Link href="/qr" className="small">QR codes</Link>
+            <p className="small muted">A QR on the pack opens plain answers to the doubts that stop a first purchase. Each answer says if it comes from the brand brief, general haircare info, or is not known. It never guesses.</p>
+            <Link href="/decode/bond-repair-shampoo?src=demo" className="small">Ask a question</Link> · <Link href="/qr" className="small">QR codes</Link>
           </div>
           <div className="card">
-            <div className="step-n">03</div>
+            <div className="step-n">03 · Decide</div>
             <h3>Consumer Pulse</h3>
-            <p className="small muted">The brand sees choice share by version with honest error ranges, what stopped people choosing GOAT, the questions Decode could not answer, and the next test each objection points to.</p>
-            <Link href="/pulse" className="small">Brand workspace (password)</Link>
+            <p className="small muted">Choices, objections and unanswered questions become issues with evidence, meaning, next action and confidence. Demo view is public; real research needs the brand password.</p>
+            <Link href="/pulse/demo" className="small">Pulse demo</Link> · <Link href="/pulse" className="small">Brand workspace</Link>
           </div>
         </section>
 
         <section className="notice info" style={{ marginBottom: 10 }}>
-          <b>What this is and is not.</b> A working research prototype. It is not connected to Blipto, Instakit, Zepkit or GOAT systems,
-          and nothing here is a real purchase. Rival listings are real rows from the case dataset with brand names anonymised as supplied.
-          GOAT product facts come only from the founder&apos;s brand brief. Pack drawings are illustrations.
+          <b>What this is and is not.</b> A working research prototype built for the GOAT launch case. It is not connected to Blipto, Instakit, Zepkit or GOAT,
+          and nothing here is a real purchase. Rival listings are real rows from the case dataset with brand names anonymised as supplied. GOAT facts come only
+          from the founder&apos;s brand brief. Pack drawings are illustrations.
         </section>
 
         <footer className="footer">
-          GOAT Growth Lab prototype by Navya Juneja for the GobbleCube Growth CSM case, December 2026.{' '}
-          <Link href="/privacy">Privacy and consent</Link>
+          GOAT Growth Lab by Navya Juneja for the GobbleCube Growth CSM case, December 2026. <Link href="/privacy">Privacy and consent</Link>
         </footer>
       </div>
     </main>

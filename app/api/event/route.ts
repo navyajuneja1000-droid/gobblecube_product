@@ -10,6 +10,7 @@ const Body = z.object({
   studyId: z.string().max(64).optional(),
   type: z.enum(['shelf_view', 'product_open', 'consent_declined']),
   productId: z.string().max(64).optional(),
+  demo: z.boolean().optional(),
 });
 
 export const POST = handler(async (req: Request) => {
@@ -20,7 +21,7 @@ export const POST = handler(async (req: Request) => {
   const s = await db();
   if (e.type === 'consent_declined') {
     if (!e.studyId || !getStudy(e.studyId)) return fail(400, 'invalid', 'Unknown study.');
-    await s`insert into events (study_id, type) values (${e.studyId}, 'consent_declined')`;
+    await s`insert into events (study_id, type, is_demo) values (${e.studyId}, 'consent_declined', ${e.demo === true})`;
     return json({ ok: true });
   }
   const a = await authParticipant(e.sessionId, e.token);
@@ -29,8 +30,8 @@ export const POST = handler(async (req: Request) => {
     const valid = a.p.product_order.includes(e.productId ?? '');
     if (!valid) return fail(400, 'invalid', 'Unknown product.');
   }
-  await s`insert into events (session_id, study_id, arm, type, product_id)
-          values (${a.p.id}, ${a.study.id}, ${a.p.arm}, ${e.type}, ${e.productId ?? null})
+  await s`insert into events (session_id, study_id, arm, type, product_id, is_demo)
+          values (${a.p.id}, ${a.study.id}, ${a.p.arm}, ${e.type}, ${e.productId ?? null}, ${a.p.is_demo})
           on conflict do nothing`;
   return json({ ok: true });
 });

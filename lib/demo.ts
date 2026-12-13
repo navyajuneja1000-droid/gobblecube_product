@@ -30,11 +30,24 @@ const NOTES = [
   '',
 ];
 
+// Seeds sample shoppers once per study. Safe to call concurrently: only the caller that claims the marker seeds.
+export async function ensureDemo(studyId: string) {
+  const s = await db();
+  const claimed = await s`insert into demo_seed (study_id) values (${studyId}) on conflict do nothing returning study_id`;
+  if (claimed.length) await seed(studyId, 120);
+}
+
 export async function loadDemo(studyId: string, n = 120) {
+  await clearDemo(studyId);
+  const s = await db();
+  await s`insert into demo_seed (study_id) values (${studyId}) on conflict do nothing`;
+  return seed(studyId, n);
+}
+
+async function seed(studyId: string, n: number) {
   const study = getStudy(studyId);
   if (!study) return 0;
   const s = await db();
-  await clearDemo(studyId);
   const r = rng(studyId.length * 7919 + n);
   const pick = <T,>(arr: readonly T[]) => arr[Math.floor(r() * arr.length)];
   for (let i = 0; i < n; i++) {
@@ -83,4 +96,5 @@ export async function clearDemo(studyId: string) {
   await s`delete from participants where study_id = ${studyId} and is_demo = true`;
   await s`delete from decode_logs where product_slug = ${study.decodeProduct} and is_demo = true`;
   await s`delete from next_tests where study_id = ${studyId} and key like 'demo:%'`;
+  await s`delete from demo_seed where study_id = ${studyId}`;
 }

@@ -109,6 +109,7 @@ const SCHEMA = [
     updated_at timestamptz not null default now(),
     primary key (study_id, key)
   )`,
+  `create table if not exists demo_seed (study_id text primary key, seeded_at timestamptz not null default now())`,
   `create index if not exists events_study on events (study_id, is_demo)`,
   `create index if not exists responses_study on responses (study_id, is_demo)`,
 ];

@@ -70,11 +70,11 @@ function armStats(rows: Resp[], study: Study, exposures: number, started: number
 }
 
 export type NextTest = {
-  key: string; title: string; signal: string; evidence: string; share: number | null; base: number; level: 'signal' | 'watch' | 'none';
+  key: string; title: string; meaning: string; confidence: string; signal: string; evidence: string; share: number | null; base: number; level: 'signal' | 'watch' | 'none';
   test: string; owner: string; status: string; note: string | null; caveat?: string;
 };
 
-function nextTests(all: Resp[], study: Study, saved: Map<string, { status: string; owner: string | null; note: string | null }>): NextTest[] {
+function nextTests(demoMode: boolean, all: Resp[], study: Study, saved: Map<string, { status: string; owner: string | null; note: string | null }>, decode: { questions: number; unanswered: number; top: string | null }): NextTest[] {
   const nonGoat = all.filter((r) => !r.chose_goat);
   const share = (k: string[]) => (nonGoat.length ? nonGoat.filter((r) => r.goat_barriers.some((b) => k.includes(b))).length / nonGoat.length : null);
   const values = all.filter((r) => r.value_rating != null);
@@ -82,7 +82,8 @@ function nextTests(all: Resp[], study: Study, saved: Map<string, { status: strin
   const clarityWrong = all.length ? all.filter((r) => r.clarity_correct === false).length / all.length : null;
   const lvl = (s: number | null, base: number): NextTest['level'] => (s == null || base === 0 ? 'none' : base >= 10 && s >= 0.25 ? 'signal' : 'watch');
   const count = (k: string[]) => nonGoat.filter((r) => r.goat_barriers.some((b) => k.includes(b))).length;
-  const goatPrice = `₹${study.goat.sp} for ${study.goat.packMl} ml`;
+  const priced = study.arms.some((a) => a.sp);
+  const goatPrice = priced ? 'GOAT\'s price' : `₹${study.goat.sp} for ${study.goat.packMl} ml`;
 
   const defs = [
     {
@@ -90,30 +91,44 @@ function nextTests(all: Resp[], study: Study, saved: Map<string, { status: strin
       evidence: `${count(['unknown_brand', 'prefer_known'])} of ${nonGoat.length} who skipped GOAT said they had not heard of it or prefer a brand they use.`,
       test: `Add GOAT's real website proof to the listing image (${study.category === 'Shampoo' ? 'rated 4.5/5, 31%' : 'rated 4.4/5, 27%'} re-order within 90 days) and compare against today's image.`,
       owner: 'Brand + CSM',
+      meaning: "GOAT's website reputation isn't visible on the app shelf, so shoppers who don't know it default to brands they do.",
     },
     {
       key: 'clarity', title: 'Claim not understood', share: Math.max(share(['unclear']) ?? 0, clarityWrong ?? 0), base: all.length,
       evidence: `${all.filter((r) => r.clarity_correct === false).length} of ${all.length} could not say what the product is for; ${count(['unclear'])} non-choosers said they were unsure what it does.`,
       test: 'Test the listing title and first image: lead with the hair problem it solves, keep the technology as the reason to believe.',
       owner: 'Brand',
+      meaning: 'Shoppers cannot tell what the product is for, so the listing loses them before price even matters.',
     },
     {
       key: 'price', title: 'Price feels high', share: Math.max(share(['price']) ?? 0, low ?? 0), base: all.length,
       evidence: `${values.filter((r) => (r.value_rating as number) <= 2).length} of ${values.length} rated ${goatPrice} as a bit high or too expensive; ${count(['price'])} non-choosers named price.`,
       test: 'Before touching price, test showing price per 100 ml next to rivals. Only then consider a trial pack, after the founder signs off on its economics.',
       owner: 'Founder + CSM', caveat: 'A smaller pack or new price is a hypothesis. It needs unit economics before any test.',
+      meaning: study.category === 'Conditioner'
+        ? 'Price is the riskiest call in the plan: the conditioner already sits about 38% above where repair conditioner volume sells.'
+        : 'If many find the price high, website parity may cost trial on the apps; check against the premium rivals GOAT sits beside.',
     },
     {
       key: 'visibility', title: 'Not noticed on the shelf', share: share(['not_noticed']), base: nonGoat.length,
       evidence: `${count(['not_noticed'])} of ${nonGoat.length} who skipped GOAT did not really notice it.`,
       test: 'Test a higher-contrast first image. In a live pilot, compare organic rank with a small sponsored test on one platform.',
       owner: 'CSM',
+      meaning: "GOAT isn't standing out at thumbnail size, so copy or price changes won't matter until it gets noticed.",
     },
     {
       key: 'pack', title: 'Pack size mismatch', share: share(['pack']), base: nonGoat.length,
       evidence: `${count(['pack'])} of ${nonGoat.length} who skipped GOAT wanted a different pack size.`,
       test: 'Ask which size they wanted before designing any new pack. 250 ml is the main pack premium repair shoppers buy in the case data.',
       owner: 'Brand',
+      meaning: 'Some shoppers want a different size. Find out which before designing anything; a new pack is expensive.',
+    },
+    {
+      key: 'decode', title: 'Questions we cannot answer', share: decode.questions ? decode.unanswered / decode.questions : null, base: decode.questions,
+      evidence: `${decode.unanswered} of ${decode.questions} questions in GOAT Decode had no approved answer${decode.top ? `; most asked: "${decode.top}"` : ''}.`,
+      test: 'Get the brand to approve answers for the top gaps, then add the most common one to the listing copy or pack.',
+      owner: 'Brand',
+      meaning: 'Each unanswered question is doubt at the moment of purchase. These are the cheapest fixes on the list.',
     },
   ];
   return defs
@@ -122,7 +137,8 @@ function nextTests(all: Resp[], study: Study, saved: Map<string, { status: strin
       return {
         key: d.key, title: d.title, share: d.share, base: d.base, evidence: d.evidence, test: d.test,
         signal: d.share == null ? 'No data yet' : `${Math.round(d.share * 100)}%`,
-        level: lvl(d.share, d.base), owner: s?.owner || d.owner, status: s?.status || 'proposed', note: s?.note ?? null,
+        level: lvl(d.share, d.base), owner: s?.owner || d.owner, meaning: d.meaning,
+        confidence: demoMode ? `Demo data: shows how the logic reads, not evidence (${d.base} sample ${d.key === 'decode' ? 'questions' : 'records'})` : d.base < 30 ? `Low: based on ${d.base} ${d.key === 'decode' ? 'questions' : 'shoppers'}` : d.base < 100 ? `Medium: ${d.base} ${d.key === 'decode' ? 'questions' : 'shoppers'}, still a simulation` : `Higher: ${d.base} ${d.key === 'decode' ? 'questions' : 'shoppers'}, still a simulation`, status: s?.status || 'proposed', note: s?.note ?? null,
         caveat: (d as { caveat?: string }).caveat,
       };
     })
@@ -167,8 +183,12 @@ export async function pulseData(studyId: string, demo: boolean) {
   }).filter((x) => x.asked > 0).sort((a, b) => b.asked - a.asked);
   const sum = (f: (d: (typeof decode)[number]) => boolean) => decode.filter(f).reduce((a, b) => a + b.n, 0);
 
+  const dq = sum((d) => d.kind !== 'open');
+  const du = sum((d) => d.kind === 'unknown');
+  const nt = nextTests(demo, rows, study, savedMap, { questions: dq, unanswered: du, top: unanswered[0]?.question ?? null });
   return {
-    study: { id: study.id, name: study.name, hypothesis: study.hypothesis, variable: study.variable, arms: study.arms, status: st[0]?.status ?? 'active', category: study.category, goatPrice: study.goat.sp, goatPack: study.goat.packMl },
+    nextTests: nt,
+    study: { id: study.id, name: study.name, businessQuestion: study.businessQuestion, assignmentLink: study.assignmentLink, measures: study.measures, limitations: study.limitations, decision: study.decision, prices: study.arms.map((a) => a.sp ?? study.goat.sp), hypothesis: study.hypothesis, variable: study.variable, arms: study.arms.map((a) => ({ id: a.id, label: a.label, goatTitle: a.goatTitle, note: a.note ?? null })), status: st[0]?.status ?? 'active', category: study.category, goatPrice: study.goat.sp, goatPack: study.goat.packMl },
     mode: demo ? 'demo' : 'live',
     totals: {
       started: A.started + B.started, exposures: A.exposures + B.exposures, completions: A.completions + B.completions,
@@ -181,7 +201,6 @@ export async function pulseData(studyId: string, demo: boolean) {
     minPerArm: MIN_PER_ARM,
     picks: pickTable,
     themes: tagThemes(rows),
-    nextTests: nextTests(rows, study, savedMap),
     decode: {
       opens: sum((d) => d.kind === 'open'),
       qrOpens: sum((d) => d.kind === 'open' && d.source === 'qr'),

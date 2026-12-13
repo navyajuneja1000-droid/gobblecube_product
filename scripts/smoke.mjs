@@ -7,7 +7,7 @@ let failed = 0;
 const check = (name, cond, extra = '') => { console.log(`${cond ? 'PASS' : 'FAIL'}  ${name} ${extra}`); if (!cond) failed++; };
 const post = (p, body, headers = {}) => fetch(base + p, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) });
 
-for (const p of ['/', '/s/shampoo-copy-v1', '/s/conditioner-copy-v1', '/decode/bond-repair-shampoo', '/decode/bond-repair-conditioner', '/qr', '/privacy', '/pulse']) {
+for (const p of ['/', '/s/shampoo-copy-v1', '/s/conditioner-price-v1', '/demo', '/pulse/demo', '/decode/bond-repair-shampoo', '/decode/bond-repair-conditioner', '/qr', '/privacy', '/pulse']) {
   const r = await fetch(base + p); check(`page ${p}`, r.ok, r.status);
 }
 check('unknown page gives 404', (await fetch(base + '/nope')).status === 404);

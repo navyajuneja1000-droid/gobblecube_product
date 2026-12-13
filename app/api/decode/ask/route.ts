@@ -9,6 +9,7 @@ const Body = z.object({
   product: z.string().max(64),
   question: z.string().trim().min(2).max(300).optional(),
   entryId: z.string().max(64).optional(),
+  demo: z.boolean().optional(),
 });
 
 export const POST = handler(async (req: Request) => {
@@ -17,6 +18,7 @@ export const POST = handler(async (req: Request) => {
   if (!parsed.success || (!parsed.data.question && !parsed.data.entryId))
     return fail(400, 'invalid', 'Please type a question (2 to 300 characters).');
   const { product, question, entryId } = parsed.data;
+  const demo = parsed.data.demo === true;
   if (!DECODE_PRODUCTS.some((p) => p.slug === product)) return fail(404, 'no_product', 'Unknown product.');
 
   let answer;
@@ -31,8 +33,8 @@ export const POST = handler(async (req: Request) => {
   const id = newId(10);
   const s = await db();
   // Free text is stored only when no approved answer existed, so the brand can see gaps.
-  await s`insert into decode_logs (id, product_slug, source, question, entry_id, kind)
+  await s`insert into decode_logs (id, product_slug, source, question, entry_id, kind, is_demo)
           values (${id}, ${product}, ${entryId ? 'faq' : 'typed'},
-                  ${answer.kind === 'unknown' && question ? question : null}, ${answer.entryId}, ${answer.kind})`;
+                  ${answer.kind === 'unknown' && question ? question : null}, ${answer.entryId}, ${answer.kind}, ${demo})`;
   return json({ logId: id, ...answer, ai });
 });

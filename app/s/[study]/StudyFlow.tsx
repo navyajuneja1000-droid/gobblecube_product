@@ -11,7 +11,7 @@ type Props = {
   category: string;
   task: string;
   query: string;
-  priceQuestion: string;
+  demo: boolean;
   clarity: { prompt: string; options: Opt[] };
   concerns: Opt[];
   familiarity: Opt[];
@@ -74,7 +74,7 @@ function Choice({ label, on, radio, onClick }: { label: string; on: boolean; rad
 }
 
 export default function StudyFlow(p: Props) {
-  const key = `goat-study:${p.studyId}`;
+  const key = `goat-study:${p.studyId}${p.demo ? ':demo' : ''}`;
   const [ready, setReady] = useState(false);
   const [step, setStep] = useState(0);
   const [s, setS] = useState<Saved | null>(null);
@@ -160,7 +160,7 @@ export default function StudyFlow(p: Props) {
     setBusy(true); setErr(null);
     try {
       const r = await api<{ sessionId: string; token: string; shelf: Listing[] }>('/api/session', {
-        studyId: p.studyId, consent: true, consentVersion: p.consentVersion, concern, familiarity: fam,
+        studyId: p.studyId, consent: true, consentVersion: p.consentVersion, concern, familiarity: fam, demo: p.demo,
       });
       const next: Saved = { sessionId: r.sessionId, token: r.token, step: 2, shelf: r.shelf, reasons: [], barriers: [], feedback: '' };
       persist(next);
@@ -173,7 +173,7 @@ export default function StudyFlow(p: Props) {
 
   function decline() {
     setDeclined(true);
-    api('/api/event', { studyId: p.studyId, type: 'consent_declined' }).catch(() => {});
+    api('/api/event', { studyId: p.studyId, type: 'consent_declined', demo: p.demo }).catch(() => {});
   }
 
   function openProduct(l: Listing) {
@@ -244,7 +244,7 @@ export default function StudyFlow(p: Props) {
     return (
       <div className="app">
         <div className="app-top">
-          <div className="sim-banner">Simulated shop for research. Nothing will be bought or charged.</div>
+          <div className="sim-banner">{p.demo ? 'Demo run: simulated shop, nothing is bought. Saved as demo data.' : 'Simulated shop for research. Nothing will be bought or charged.'}</div>
           <div className="search" role="search" aria-label="Search (simulated)">
             <span aria-hidden>🔍</span><span>{p.query}</span>
           </div>
@@ -293,6 +293,7 @@ export default function StudyFlow(p: Props) {
     <main className="flow">
       <div className="narrow">
         <header className="topbar"><span className="logo">GOAT.<small>Shopper study</small></span><span className="tiny muted">Step {Math.min(step + 1, 8)} of 8</span></header>
+        {p.demo && <div className="notice" style={{ marginBottom: 12 }}><b>Demo run.</b> Your answers are saved as demo data and appear in the Consumer Pulse demo. They never count as research.</div>}
         {progress}
         {errBox}
 
@@ -390,7 +391,7 @@ export default function StudyFlow(p: Props) {
               <Bottle tint={goat.tint} goat label="GOAT" size={52} />
               <div className="small">{goat.title}<br /><b>₹{goat.sp}</b> <s className="muted">₹{goat.mrp}</s> · {goat.packMl} ml</div>
             </div>
-            <h2 style={{ fontSize: '1rem' }} id="q-value">{p.priceQuestion}</h2>
+            <h2 style={{ fontSize: '1rem' }} id="q-value">GOAT Bond Repair {p.category} is ₹{goat.sp} for {goat.packMl} ml. How does that price feel?</h2>
             <div className="scale" role="radiogroup" aria-labelledby="q-value">
               {p.scale.map((v) => (
                 <button key={v.v} type="button" role="radio" aria-checked={s.value === v.v} onClick={() => persist({ ...s, value: v.v })}>
@@ -429,8 +430,18 @@ export default function StudyFlow(p: Props) {
             <div className="card" style={{ margin: '14px 0' }}>
               <h2 style={{ fontSize: '1.05rem' }}>Curious about bond repair?</h2>
               <p className="small muted">GOAT Decode explains the product in plain language, and says clearly what is not known.</p>
-              <Link className="btn" href={`/decode/${p.decodeProduct}?src=study`}>Open GOAT Decode</Link>
+              <Link className="btn" href={`/decode/${p.decodeProduct}?src=${p.demo ? 'demo' : 'study'}`}>Open GOAT Decode</Link>
             </div>
+            {p.demo && (
+              <div className="card" style={{ margin: '0 0 14px', background: '#eef3ee' }}>
+                <h2 style={{ fontSize: '1.05rem' }}>See your answer land</h2>
+                <p className="small muted">Your choice is already in the Consumer Pulse demo, next to the sample shoppers.</p>
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                  <Link className="btn" href={`/pulse/demo?study=${p.studyId}`}>Open Pulse demo</Link>
+                  <Link className="btn ghost" href="/demo?step=4">Back to the tour</Link>
+                </div>
+              </div>
+            )}
             <p className="small muted">Changed your mind about sharing? <button className="linkbtn" onClick={withdraw} disabled={busy}>Delete my answers</button></p>
           </section>
         )}

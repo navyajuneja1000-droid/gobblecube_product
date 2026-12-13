@@ -47,8 +47,8 @@ with sync_playwright() as p:
     pg.reload(); pg.wait_for_selector('text=Your answers are in'); ok('refresh after submit stays on done', True)
     sid1 = sess['sessionId']
     # Decode from study link
-    pg.click('text=Open GOAT Decode'); pg.wait_for_selector('text=Ask a question')
-    pg.click('text=What does "bond repair" mean?'); pg.wait_for_selector('article')
+    pg.click('text=Open GOAT Decode'); pg.wait_for_selector('text=What brings you here?')
+    pg.click('summary:has-text("See all")'); pg.click('.chips >> text=What does "bond repair" mean?'); pg.wait_for_selector('article')
     ok('FAQ answer shows provenance labels', pg.locator('.fact .src').count() >= 2)
     pg.fill('#q', 'Is it safe during pregnancy?'); pg.click('button[aria-label=Ask]'); pg.wait_for_selector('text=This needs a professional')
     ok('safety boundary triggers', True)
@@ -70,7 +70,7 @@ with sync_playwright() as p:
     sid2 = json.loads(q.evaluate("localStorage.getItem('goat-study:shampoo-copy-v1')"))['sessionId']
 
     # third shopper declines consent
-    q3 = ctx2.new_page(); q3.goto(B + '/s/conditioner-copy-v1'); q3.click('text=No thanks'); q3.wait_for_selector('text=Nothing was saved')
+    q3 = ctx2.new_page(); q3.goto(B + '/s/conditioner-price-v1'); q3.click('text=No thanks'); q3.wait_for_selector('text=Nothing was saved')
     ok('decline consent path', True)
 
     # ---------- Brand workspace (desktop) ----------
@@ -109,7 +109,7 @@ with sync_playwright() as p:
     d.screenshot(path=SH + 'd_pulse_empty.png')
     # pause study blocks new sessions
     d.click('button:has-text("Pause study")'); d.wait_for_selector('text=Study paused')
-    r = d.evaluate("""fetch('/api/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({studyId:'conditioner-copy-v1',consent:true,consentVersion:'v1-2026-12-13'})}).then(r=>r.status)""")
+    r = d.evaluate("""fetch('/api/session',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({studyId:'conditioner-price-v1',consent:true,consentVersion:'v1-2026-12-13'})}).then(r=>r.status)""")
     ok('paused study rejects new shoppers', r == 409, str(r))
     d.click('button:has-text("Resume study")'); d.wait_for_selector('text=Study resumed')
     ok('no page errors in dashboard', not derr, '; '.join(derr[:3]))
@@ -125,7 +125,7 @@ with sync_playwright() as p:
     ok('QR page renders 4 codes', qr.locator('svg[viewBox]').count() >= 4)
     qr.screenshot(path=SH + 'd_qr.png')
     # keyboard: tab to first button on consent
-    k = br.new_context(viewport={'width': 390, 'height': 844}).new_page(); k.goto(B + '/s/conditioner-copy-v1'); k.wait_for_selector('text=Help a haircare brand')
+    k = br.new_context(viewport={'width': 390, 'height': 844}).new_page(); k.goto(B + '/s/conditioner-price-v1'); k.wait_for_selector('text=Help a haircare brand')
     for _ in range(6):
         k.keyboard.press('Tab')
         if 'agree' in (k.evaluate('document.activeElement.innerText') or ''): break

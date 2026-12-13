@@ -36,11 +36,11 @@ export const POST = handler(async (req: Request) => {
   if (!choseGoat && !b.goatBarriers.length) return fail(400, 'invalid', 'Tell us what held you back from GOAT.');
   const s = await db();
   const res = await s`insert into responses (session_id, study_id, arm, choice, chose_goat, choice_reasons, goat_barriers,
-                        value_rating, clarity_answer, clarity_correct, open_feedback, time_to_choice_ms)
+                        value_rating, clarity_answer, clarity_correct, open_feedback, time_to_choice_ms, is_demo)
           values (${p.id}, ${study.id}, ${p.arm}, ${b.choice}, ${choseGoat},
                   ${choseGoat || b.choice !== 'none' ? b.choiceReasons : []}, ${choseGoat ? [] : b.goatBarriers},
                   ${b.valueRating}, ${b.clarity}, ${b.clarity === study.clarityQuestion.correct},
-                  ${b.feedback.trim() || null}, ${b.timeToChoiceMs ?? null})
+                  ${b.feedback.trim() || null}, ${b.timeToChoiceMs ?? null}, ${p.is_demo})
           on conflict (session_id) do nothing returning session_id`;
   await s`update participants set status = 'completed' where id = ${p.id} and status = 'started'`;
   return json({ ok: true, duplicate: res.length === 0 });

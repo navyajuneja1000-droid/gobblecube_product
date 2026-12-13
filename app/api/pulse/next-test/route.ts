@@ -5,7 +5,7 @@ import { db } from '@/lib/db';
 
 const Body = z.object({
   study: z.string().max(64),
-  key: z.enum(['trust', 'clarity', 'price', 'visibility', 'pack']),
+  key: z.enum(['trust', 'clarity', 'price', 'visibility', 'pack', 'decode']),
   status: z.enum(['proposed', 'approved', 'rejected', 'running', 'done']),
   owner: z.string().trim().max(60).optional(),
   note: z.string().trim().max(300).optional(),
