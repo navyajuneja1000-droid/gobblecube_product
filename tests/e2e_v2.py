@@ -20,7 +20,7 @@ with sync_playwright() as p:
     ok('tour next button walks all 6 steps', True)
     pg.screenshot(path=SH + 'v2_tour6.png', full_page=True)
     pg.goto(B + '/demo?step=2'); pg.screenshot(path=SH + 'v2_tour2.png', full_page=True)
-    ok('tour step 2 maps 5 open questions', pg.locator('.map-table tbody tr').count() == 5)
+    ok('tour step 2 maps 6 open questions', pg.locator('.map-table tbody tr').count() == 6)
     pg.goto(B + '/demo?step=99'); ok('invalid tour step falls back to step 1', pg.locator('text=Step 1 · The launch call').count() == 1)
     # Public demo baseline
     base = api(pg, '/api/pulse/data?study=shampoo-copy-v1&mode=demo'); ok('public demo data readable without sign-in', base['s'] == 200, str(base['s']))

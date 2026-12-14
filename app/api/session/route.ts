@@ -25,7 +25,7 @@ export const POST = handler(async (req: Request) => {
   const id = newId(12);
   const token = newId(24);
   const arm = randomArm();
-  const order = shuffledOrder(study);
+  const order = shuffledOrder(study, arm);
   const s = await db();
   const demo = parsed.data.demo === true;
   await s`insert into participants (id, token_hash, study_id, arm, product_order, consent_version, concern, familiarity, is_demo)

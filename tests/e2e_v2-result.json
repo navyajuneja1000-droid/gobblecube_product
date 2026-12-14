@@ -1,0 +1,142 @@
+[
+ [
+  "PASS",
+  "home shows tour CTA",
+  ""
+ ],
+ [
+  "PASS",
+  "tour next button walks all 6 steps",
+  ""
+ ],
+ [
+  "PASS",
+  "tour step 2 maps 6 open questions",
+  ""
+ ],
+ [
+  "PASS",
+  "invalid tour step falls back to step 1",
+  ""
+ ],
+ [
+  "PASS",
+  "public demo data readable without sign-in",
+  "200"
+ ],
+ [
+  "PASS",
+  "live data still needs sign-in",
+  "401"
+ ],
+ [
+  "PASS",
+  "demo auto-seeded with sample shoppers",
+  "106"
+ ],
+ [
+  "PASS",
+  "demo shelf banner shown",
+  ""
+ ],
+ [
+  "PASS",
+  "demo run lands in public Pulse demo",
+  "106->107"
+ ],
+ [
+  "PASS",
+  "demo run feedback visible in demo raw responses",
+  ""
+ ],
+ [
+  "PASS",
+  "read-only demo hides admin controls",
+  ""
+ ],
+ [
+  "PASS",
+  "read-only demo has no editable next-test fields",
+  ""
+ ],
+ [
+  "PASS",
+  "insight cards show evidence, meaning, action, confidence",
+  ""
+ ],
+ [
+  "PASS",
+  "all brand write endpoints reject anonymous",
+  "[401, 401, 401, 401, 401]"
+ ],
+ [
+  "PASS",
+  "CSV export rejects anonymous",
+  ""
+ ],
+ [
+  "PASS",
+  "price question matches shelf price (run 1: \u20b9469)",
+  ""
+ ],
+ [
+  "PASS",
+  "price question matches shelf price (run 2: \u20b9469)",
+  ""
+ ],
+ [
+  "PASS",
+  "price question matches shelf price (run 3: \u20b9469)",
+  ""
+ ],
+ [
+  "PASS",
+  "price question matches shelf price (run 4: \u20b9399)",
+  ""
+ ],
+ [
+  "PASS",
+  "price question matches shelf price (run 5: \u20b9399)",
+  ""
+ ],
+ [
+  "PASS",
+  "price question matches shelf price (run 6: \u20b9399)",
+  ""
+ ],
+ [
+  "PASS",
+  "both price arms seen across runs",
+  "{'469', '399'}"
+ ],
+ [
+  "PASS",
+  "proposed app price labelled",
+  ""
+ ],
+ [
+  "PASS",
+  "concern route says honestly when product is not for that need",
+  ""
+ ],
+ [
+  "PASS",
+  "value intent refuses superiority claim",
+  ""
+ ],
+ [
+  "PASS",
+  "prompt injection gets safety response",
+  ""
+ ],
+ [
+  "PASS",
+  "demo Decode questions counted in demo Pulse",
+  "38"
+ ],
+ [
+  "PASS",
+  "no console or page errors on new pages",
+  ""
+ ]
+]

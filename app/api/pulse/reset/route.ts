@@ -14,7 +14,8 @@ export const POST = handler(async (req: Request) => {
   const s = await db();
   const ev = await s`delete from events where study_id = ${study.id} and is_demo = false returning id`;
   const pa = await s`delete from participants where study_id = ${study.id} and is_demo = false returning id`;
-  const dl = await s`delete from decode_logs where product_slug = ${study.decodeProduct} and is_demo = false returning id`;
+  // Decode questions belong to the product, not this study, when another study owns them.
+  const dl = study.ownsDecode === false ? [] : await s`delete from decode_logs where product_slug = ${study.decodeProduct} and is_demo = false returning id`;
   await s`delete from next_tests where study_id = ${study.id} and key like 'live:%'`;
   return json({ ok: true, deleted: { shoppers: pa.length, events: ev.length, decode: dl.length } });
 });

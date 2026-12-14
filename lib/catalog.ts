@@ -14,11 +14,15 @@ export type Listing = {
   tint: string; // illustrative bottle colour
 };
 
-export type Arm = { id: 'A' | 'B'; label: string; goatTitle: string; goatBadge: string; sp?: number; note?: string };
+// extras: further GOAT listings shown only in this arm (e.g. a hypothetical 100 ml pack in the pack-size test).
+export type Arm = { id: 'A' | 'B'; label: string; goatTitle: string; goatBadge: string; sp?: number; note?: string; extras?: Listing[] };
 
 export type Study = {
   id: string;
   name: string;
+  short: string; // label in study pickers, e.g. 'Shampoo title'
+  kind?: 'pack'; // pack-size test: adds the pack questions and the pack readout
+  ownsDecode?: boolean; // false when another study already logs and seeds Decode for the same product
   category: 'Shampoo' | 'Conditioner';
   hypothesis: string;
   variable: string;
@@ -56,6 +60,7 @@ export const STUDIES: Study[] = [
   {
     id: 'shampoo-copy-v1',
     name: 'Bond Repair Shampoo: what should the listing lead with?',
+    short: 'Shampoo title',
     category: 'Shampoo',
     hypothesis: 'A benefit-led title ("for damaged hair") gets chosen more often than a technology-led title ("rice protein + peptide bond complex"), at the same price and pack.',
     variable: 'GOAT listing title only. Price, pack, image and rival listings are identical in both arms.',
@@ -87,6 +92,7 @@ export const STUDIES: Study[] = [
   {
     id: 'conditioner-price-v1',
     name: 'Bond Repair Conditioner: will shoppers pay the website price?',
+    short: 'Conditioner price',
     category: 'Conditioner',
     hypothesis: 'At ₹469 (website price) GOAT is picked about as often as at a lower test price of ₹399. If so, keep website parity; if ₹399 is picked far more, the premium is a real barrier.',
     variable: 'GOAT selling price only (₹469 vs ₹399, same ₹549 MRP). Title, pack, image and rival listings are identical in both arms.',
@@ -115,9 +121,59 @@ export const STUDIES: Study[] = [
       correct: 'damage',
     },
   },
+  {
+    id: 'shampoo-pack-v1',
+    name: 'Bond Repair Shampoo: does a 100 ml pack bring in more buyers?',
+    short: 'Shampoo pack size',
+    kind: 'pack',
+    ownsDecode: false,
+    category: 'Shampoo',
+    hypothesis: 'Adding a 100 ml pack next to the 250 ml raises the share of shoppers who pick any GOAT pack. If total GOAT choice stays flat while 250 ml choice falls, the small pack mostly moves existing buyers rather than adding new ones.',
+    variable: 'Whether a GOAT 100 ml pack (hypothetical, ₹219) sits on the shelf next to the 250 ml. The 250 ml title, price and image, and every rival listing, are identical in both versions.',
+    businessQuestion: 'Should GOAT develop a 100 ml Bond Repair Shampoo, its first expansion priority, or would it only split the 250 ml\'s buyers?',
+    assignmentLink: 'In the case data, stMi1\'s 100 ml bond-repair shampoo sold about twice the bottles of its 250 ml on the two apps that carry both (1,136 vs 557 estimated), and grew 48% vs 14% last quarter. But GOAT\'s 250 ml at ₹509 already costs less than stMi1\'s at ₹676 to ₹766, so the same pull is not guaranteed. Where stMi1 lists the 100 ml, its 250 ml grew slower than rivals; where it does not, faster: a hint of shifted sales, not proof. Test price ₹219: GOAT\'s ₹204 per 100 ml plus a small-pack premium of about 8% (stMi1 charges 4 to 5% more per ml for its 100 ml), rounded to end in 9 like GOAT\'s other prices, so the 250 ml stays clearly the better value per ml. MRP ₹259 keeps GOAT\'s usual ~15% discount.',
+    measures: 'Main result: share of shoppers who pick any GOAT pack, with vs without the 100 ml. Also: 250 ml choice in each version; 100 ml choice in the test version; the same among shoppers who have not used GOAT; what mattered in the choice; what 100 ml pickers say they would have done without it.',
+    limitations: 'Simulated choice, not a purchase. The 100 ml pack and its ₹219 price are hypothetical, not an approved launch. "What would you have done" answers are self-reported, not observed. Says nothing about packaging cost, margin, platform terms or manufacturing.',
+    decision: 'Whether a 100 ml pack is worth costing. Even a clear lift only earns a packaging, margin and platform-terms check and a small live pilot, not a launch.',
+    task: 'Your hair feels damaged and dry after colouring and heat styling. You open a quick-commerce app and search for a shampoo.',
+    query: 'damaged hair shampoo',
+    arms: [
+      { id: 'A', label: '250 ml only (control)', goatTitle: 'GOAT bond repair shampoo for damaged hair, sulphate free', goatBadge: '250 ml' },
+      {
+        id: 'B', label: '250 ml + 100 ml (test)', goatTitle: 'GOAT bond repair shampoo for damaged hair, sulphate free', goatBadge: '250 ml',
+        note: 'Hypothetical 100 ml pack at ₹219 (MRP ₹259), for research only. Not an approved launch.',
+        extras: [{ id: 'goat-bond-shampoo-100', brand: 'GOAT', title: 'GOAT bond repair shampoo for damaged hair, sulphate free', packMl: 100, mrp: 259, sp: 219, isGoat: true, source: 'Hypothetical research pack, not in the GOAT Brand Brief. Price derived from GOAT\'s ₹204 per 100 ml plus a small-pack premium.', tint: '#1f3d2f' }],
+      },
+    ],
+    goat: { id: 'goat-bond-shampoo', brand: 'GOAT', packMl: 250, mrp: 599, sp: 509, isGoat: true, source: 'GOAT Brand Brief: 250 ml, MRP ₹599, avg SP ₹509', tint: '#1f3d2f' },
+    peers: [
+      ...SHAMPOO_PEERS,
+      { id: 'stMi1-2699', brand: 'stMi1', title: 'stMi1 maleic bond repair complex 3.5% hair shampoo', packMl: 100, mrp: 336, sp: 321, isGoat: false, source: 'Master Data row 2699 (Zepkit)', tint: '#d7e3ea' },
+    ],
+    decodeProduct: 'bond-repair-shampoo',
+    clarityQuestion: {
+      prompt: 'From the listing alone, what is GOAT Bond Repair Shampoo mainly for?',
+      options: [
+        { id: 'damage', label: 'Damaged or weak hair' },
+        { id: 'hairfall', label: 'Hair fall' },
+        { id: 'dandruff', label: 'Dandruff' },
+        { id: 'unsure', label: 'Not sure' },
+      ],
+      correct: 'damage',
+    },
+  },
 ];
 
 export const getStudy = (id: string) => STUDIES.find((s) => s.id === id);
+
+// Every GOAT listing a shopper in this arm can see (main pack first).
+export function goatListings(study: Study, armId: string): Listing[] {
+  const arm = study.arms.find((a) => a.id === armId) ?? study.arms[0];
+  return [goatListing(study, armId), ...(arm.extras ?? [])];
+}
+
+export const isGoatChoice = (study: Study, choice: string) =>
+  choice === study.goat.id || study.arms.some((a) => (a.extras ?? []).some((e) => e.id === choice));
 
 export function goatListing(study: Study, armId: string): Listing {
   const arm = study.arms.find((a) => a.id === armId) ?? study.arms[0];
@@ -169,5 +225,25 @@ export const VALUE_SCALE = [
   { v: 4, label: 'Good value' },
   { v: 5, label: 'Great value' },
 ] as const;
+
+// Pack-size test only. Neutral wording; asked of every shopper in both versions.
+export const PACK_FACTORS = [
+  { id: 'total_price', label: 'The total price to pay' },
+  { id: 'pack_size', label: 'The pack size' },
+  { id: 'value_per_ml', label: 'Value for the amount you get' },
+  { id: 'familiar', label: 'Knowing the brand' },
+  { id: 'unsure_works', label: 'Not being sure it would work for me' },
+  { id: 'none', label: 'None of these' },
+] as const;
+
+// Asked only of shoppers who picked the GOAT 100 ml. Self-reported, not observed.
+export const PACK_FALLBACK = [
+  { id: 'goat_250', label: 'The GOAT 250 ml' },
+  { id: 'other_brand', label: 'A different brand' },
+  { id: 'nothing', label: 'Nothing' },
+  { id: 'unsure', label: 'Not sure' },
+] as const;
+
+export const SMALL_PACK_ID = 'goat-bond-shampoo-100';
 
 export const CONSENT_VERSION = 'v1-2026-12-13';

@@ -1,5 +1,5 @@
 import { db } from './db';
-import { getStudy, CHOICE_REASONS, GOAT_BARRIERS, CONCERNS, FAMILIARITY, CONSENT_VERSION } from './catalog';
+import { getStudy, CHOICE_REASONS, GOAT_BARRIERS, CONCERNS, FAMILIARITY, CONSENT_VERSION, PACK_FACTORS, PACK_FALLBACK, SMALL_PACK_ID, isGoatChoice } from './catalog';
 import { shuffledOrder } from './participant';
 import { newId, hashToken } from './security';
 
@@ -56,29 +56,43 @@ async function seed(studyId: string, n: number) {
   for (let i = 0; i < n; i++) {
     const id = 'demo_' + newId(9);
     const arm = r() < 0.5 ? 'A' : 'B';
-    const order = shuffledOrder(study);
+    const order = shuffledOrder(study, arm);
+    const fam = pick(FAMILIARITY).id;
     const at = new Date(Date.now() - Math.floor(r() * 6 * 86400000));
     await s`insert into participants (id, token_hash, study_id, arm, product_order, consent_version, concern, familiarity, status, is_demo, created_at)
             values (${id}, ${hashToken(newId())}, ${studyId}, ${arm}, ${s.json(order)}, ${CONSENT_VERSION},
-                    ${pick(CONCERNS).id}, ${pick(FAMILIARITY).id}, 'started', true, ${at})`;
+                    ${pick(CONCERNS).id}, ${fam}, 'started', true, ${at})`;
     await s`insert into events (session_id, study_id, arm, type, is_demo, created_at) values (${id}, ${studyId}, ${arm}, 'consent', true, ${at})`;
     if (r() < 0.08) continue; // dropped before the shelf
     await s`insert into events (session_id, study_id, arm, type, is_demo, created_at) values (${id}, ${studyId}, ${arm}, 'shelf_view', true, ${at})`;
     if (r() < 0.07) continue; // dropped at the shelf
-    const pGoat = arm === 'B' ? 0.27 : 0.19;
     const roll = r();
-    const choice = roll < pGoat ? study.goat.id : roll < pGoat + 0.07 ? 'none' : pick(study.peers).id;
-    const choseGoat = choice === study.goat.id;
+    let choice: string;
+    if (study.kind === 'pack') {
+      // Sample shoppers only: a small pack that partly adds and partly shifts GOAT choices.
+      const p250 = arm === 'B' ? 0.16 : 0.22;
+      const p100 = arm === 'B' ? (fam === 'used' ? 0.05 : 0.10) : 0;
+      choice = roll < p250 ? study.goat.id : roll < p250 + p100 ? SMALL_PACK_ID : roll < p250 + p100 + 0.07 ? 'none' : pick(study.peers).id;
+    } else {
+      const pGoat = arm === 'B' ? 0.27 : 0.19;
+      choice = roll < pGoat ? study.goat.id : roll < pGoat + 0.07 ? 'none' : pick(study.peers).id;
+    }
+    const choseGoat = isGoatChoice(study, choice);
+    const factors = study.kind === 'pack'
+      ? (r() < 0.06 ? ['none'] : [...new Set([pick(PACK_FACTORS.slice(0, 5)).id, ...(r() < 0.5 ? [pick(PACK_FACTORS.slice(0, 5)).id] : [])])])
+      : [];
+    const fallback = choice === SMALL_PACK_ID ? (r() < 0.45 ? 'goat_250' : pick(PACK_FALLBACK.slice(1)).id) : null;
     const reasons = choice === 'none' ? [] : [pick(CHOICE_REASONS).id];
     const barriers = choseGoat ? [] : [pick(GOAT_BARRIERS.slice(0, arm === 'A' ? 6 : 5)).id];
-    const clarity = r() < (arm === 'B' ? 0.82 : 0.58) ? 'damage' : pick(study.clarityQuestion.options).id;
+    const clarity = r() < (study.kind === 'pack' ? 0.76 : arm === 'B' ? 0.82 : 0.58) ? 'damage' : pick(study.clarityQuestion.options).id;
     const value = Math.min(5, Math.max(1, Math.round(2.9 + (r() - 0.5) * 3)));
     await s`insert into responses (session_id, study_id, arm, choice, chose_goat, choice_reasons, goat_barriers, value_rating,
-              clarity_answer, clarity_correct, open_feedback, time_to_choice_ms, is_demo, created_at)
+              clarity_answer, clarity_correct, open_feedback, time_to_choice_ms, pack_factors, fallback_choice, is_demo, created_at)
             values (${id}, ${studyId}, ${arm}, ${choice}, ${choseGoat}, ${reasons}, ${barriers}, ${value}, ${clarity},
-                    ${clarity === study.clarityQuestion.correct}, ${pick(NOTES) || null}, ${Math.floor(8000 + r() * 40000)}, true, ${at})`;
+                    ${clarity === study.clarityQuestion.correct}, ${pick(NOTES) || null}, ${Math.floor(8000 + r() * 40000)}, ${factors}, ${fallback}, true, ${at})`;
     await s`update participants set status = 'completed' where id = ${id}`;
   }
+  if (study.ownsDecode === false) return n; // Decode demo data belongs to the study that owns this product
   const entries = ['what-is-bond-repair', 'ingredients', 'how-to-use', 'routine', 'price', 'results-time', 'hairfall'];
   for (let i = 0; i < 60; i++) {
     const kind = r() < 0.5 ? 'open' : r() < 0.85 ? 'answer' : 'unknown';
@@ -97,7 +111,7 @@ export async function clearDemo(studyId: string) {
   const s = await db();
   await s`delete from events where study_id = ${studyId} and is_demo = true`;
   await s`delete from participants where study_id = ${studyId} and is_demo = true`;
-  await s`delete from decode_logs where product_slug = ${study.decodeProduct} and is_demo = true`;
+  if (study.ownsDecode !== false) await s`delete from decode_logs where product_slug = ${study.decodeProduct} and is_demo = true`;
   await s`delete from next_tests where study_id = ${studyId} and key like 'demo:%'`;
   await s`delete from demo_seed where study_id = ${studyId}`;
 }

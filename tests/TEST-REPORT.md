@@ -1,6 +1,18 @@
-# GOAT Growth Lab: test report (13 Dec 2026)
+# GOAT Growth Lab: test report (updated 14 Dec 2026)
 
 Environment: production build (`next build && next start`), Postgres wire protocol via PGlite, headless Chrome (Playwright).
+
+## Pack-size study (added 14 Dec 2026): 53/53 passed
+`tests/e2e_pack.py`. Both arms through the real mobile UI (control: 250 ml only; test: 250 ml + hypothetical 100 ml at ₹219),
+server validation (control cannot submit the 100 ml; pack questions and the self-reported fallback are required where they apply),
+Pulse calculations checked against an independent Wilson/Newcombe calculation, verdict rules, live/demo separation, CSV fields,
+and that clearing or reloading the pack study never touches the shampoo study's Decode logs.
+
+Regression on the same build: original suite 30/30, tour/demo suite 28/28, smoke check all passed.
+Schema change is additive (`alter table responses add column if not exists pack_factors, fallback_choice`), tested on a copy of
+the previous schema with an existing response, which still reads correctly.
+
+Not tested: real shoppers. All pack-size results in the app are labelled demo data.
 
 ## End-to-end (browser): 30/30 passed
 - PASS session created and stored 

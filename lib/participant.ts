@@ -1,5 +1,5 @@
 import { randomInt } from 'crypto';
-import { getStudy, goatListing, type Study, type Listing } from './catalog';
+import { getStudy, goatListings, type Study, type Listing } from './catalog';
 import { hashToken, safeEqual } from './security';
 import { db } from './db';
 
@@ -7,8 +7,8 @@ export function randomArm(): 'A' | 'B' {
   return randomInt(2) === 0 ? 'A' : 'B';
 }
 
-export function shuffledOrder(study: Study): string[] {
-  const ids = [study.goat.id, ...study.peers.map((p) => p.id)];
+export function shuffledOrder(study: Study, arm: string): string[] {
+  const ids = [...goatListings(study, arm).map((l) => l.id), ...study.peers.map((p) => p.id)];
   for (let i = ids.length - 1; i > 0; i--) {
     const j = randomInt(i + 1);
     [ids[i], ids[j]] = [ids[j], ids[i]];
@@ -17,7 +17,7 @@ export function shuffledOrder(study: Study): string[] {
 }
 
 export function buildShelf(study: Study, arm: string, order: string[]): Listing[] {
-  const all = [goatListing(study, arm), ...study.peers];
+  const all = [...goatListings(study, arm), ...study.peers];
   return order.map((id) => all.find((l) => l.id === id)).filter(Boolean) as Listing[];
 }
 

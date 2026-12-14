@@ -1,5 +1,5 @@
 import { db } from './db';
-import { getStudy, goatListing, GOAT_BARRIERS, CHOICE_REASONS, VALUE_SCALE, type Study } from './catalog';
+import { getStudy, goatListings, GOAT_BARRIERS, CHOICE_REASONS, VALUE_SCALE, PACK_FACTORS, PACK_FALLBACK, SMALL_PACK_ID, type Study } from './catalog';
 import { wilson, diffCI, median, readout, MIN_PER_ARM } from './stats';
 import { KB } from './decode';
 
@@ -7,7 +7,71 @@ type Resp = {
   session_id: string; arm: string; choice: string; chose_goat: boolean; choice_reasons: string[];
   goat_barriers: string[]; value_rating: number | null; clarity_answer: string | null; clarity_correct: boolean | null;
   open_feedback: string | null; time_to_choice_ms: number | null; created_at: Date;
+  pack_factors: string[]; fallback_choice: string | null; familiarity: string | null;
 };
+
+type Rate = { count: number; n: number; p: number | null; lo: number | null; hi: number | null };
+const rate = (count: number, n: number): Rate => ({ count, n, ...wilson(count, n) });
+
+// Pack-size test: does adding a 100 ml raise total GOAT choice, or only move 250 ml buyers?
+// Deterministic rules on the observed choices; the "what would you have done" answer is reported separately as self-reported.
+function packAnalysis(rows: Resp[], study: Study, demoMode: boolean) {
+  const A = rows.filter((r) => r.arm === 'A');
+  const B = rows.filter((r) => r.arm === 'B');
+  const cnt = (xs: Resp[], f: (r: Resp) => boolean) => xs.filter(f).length;
+  const any = (r: Resp) => r.chose_goat;
+  const big = (r: Resp) => r.choice === study.goat.id;
+  const small = (r: Resp) => r.choice === SMALL_PACK_ID;
+  const pair = (f: (r: Resp) => boolean, a: Resp[], b: Resp[]) => ({
+    A: rate(cnt(a, f), a.length), B: rate(cnt(b, f), b.length), diff: diffCI(cnt(a, f), a.length, cnt(b, f), b.length),
+  });
+  const total = pair(any, A, B);
+  const large = pair(big, A, B);
+  const smallB = rate(cnt(B, small), B.length);
+  const notUsed = (r: Resp) => r.familiarity === 'new' || r.familiarity === 'heard';
+  const segA = A.filter(notUsed); const segB = B.filter(notUsed);
+  const newcomers = { ...pair(any, segA, segB), smallB: rate(cnt(segB, small), segB.length) };
+  const smallPickers = B.filter(small);
+  const factorRows = (xs: Resp[]) => PACK_FACTORS.map((f) => ({ id: f.id, label: f.label, count: xs.filter((r) => (r.pack_factors || []).includes(f.id)).length }));
+  const fallback = PACK_FALLBACK.map((f) => ({ id: f.id, label: f.label, count: smallPickers.filter((r) => r.fallback_choice === f.id).length }));
+  const n = Math.min(A.length, B.length);
+  const t = total.diff; const l = large.diff;
+  let verdict: 'early' | 'adds' | 'fewer' | 'shifts' | 'unclear';
+  if (n < MIN_PER_ARM || !t || !l) verdict = 'early';
+  else if (t.lo > 0) verdict = 'adds';
+  else if (t.hi < 0) verdict = 'fewer';
+  else if (l.hi < 0) verdict = 'shifts';
+  else verdict = 'unclear';
+  const shifted = verdict === 'adds' && l && l.hi < 0;
+  const MEANING: Record<typeof verdict, string> = {
+    early: `Too early to read: fewer than ${MIN_PER_ARM} completed responses in at least one version (a minimum for reporting, not proof). Treat any gap as directional only.`,
+    adds: `More shoppers picked a GOAT pack when the 100 ml was on the shelf, and the 95% range of the gap stays above zero. Possible evidence that the small pack brings in extra buyers.${shifted ? ' Some 250 ml choices also moved to the 100 ml, so part of the gain is shifted demand.' : ''}`,
+    fewer: 'Fewer shoppers picked any GOAT pack with both sizes on the shelf, and the 95% range stays below zero. Two GOAT packs side by side may be confusing shoppers.',
+    shifts: 'Total GOAT choice did not reliably change, but 250 ml choice fell. Possible evidence that the 100 ml mostly moves existing buyers to the small pack rather than adding new ones.',
+    unclear: 'No reliable change in total GOAT choice or in 250 ml choice: the ranges include zero. This could be too few shoppers or a genuine non-effect. Do not call a winner.',
+  };
+  const NEXT: Record<typeof verdict, string> = {
+    early: `Keep recruiting until each version has at least ${MIN_PER_ARM} completed shoppers.`,
+    adds: 'Cost the 100 ml: packaging, filling, margin after platform terms and manufacturing lead time. Only if it pays, run a small live pilot on one app.',
+    fewer: 'Check whether the two GOAT packs look too alike on the shelf before testing again. Do not develop the 100 ml on this evidence.',
+    shifts: 'Do not develop the 100 ml as a way to win new buyers. Revisit only if price or pack size becomes the main objection to the 250 ml.',
+    unclear: 'Run more shoppers. If total GOAT choice still does not move, the 100 ml is not a priority.',
+  };
+  const caveat = 'Even a clear lift only justifies costing the pack: packaging cost, margin, platform terms and manufacturing come first. Simulated choices are not sales.';
+  const fb250 = fallback.find((f) => f.id === 'goat_250')?.count ?? 0;
+  const selfReport = smallPickers.length
+    ? `Of ${smallPickers.length} who picked the 100 ml, ${fb250} said they would otherwise have picked the GOAT 250 ml (self-reported, not observed).`
+    : 'No one has picked the 100 ml yet.';
+  const base = n;
+  const confidence = demoMode ? `Demo data: shows how the logic reads, not evidence (${A.length + B.length} sample records)`
+    : base < MIN_PER_ARM ? `Low: ${A.length} and ${B.length} shoppers per version` : base < 100 ? `Medium: ${A.length} and ${B.length} per version, still a simulation` : `Higher: ${A.length} and ${B.length} per version, still a simulation`;
+  return {
+    total, large, smallB, newcomers,
+    factors: { A: factorRows(A), B: factorRows(B), small: factorRows(smallPickers), nA: A.length, nB: B.length, nSmall: smallPickers.length },
+    fallback, fallbackBase: smallPickers.length, selfReport,
+    verdict, meaning: MEANING[verdict], next: NEXT[verdict], caveat, confidence,
+  };
+}
 
 const THEMES: { key: string; label: string; words: string[] }[] = [
   { key: 'price', label: 'Price and value', words: ['price', 'expensive', 'costly', 'cost', 'cheap', 'value', 'worth', 'discount', 'offer', 'rs', 'rupees'] },
@@ -103,7 +167,9 @@ function nextTests(demoMode: boolean, all: Resp[], study: Study, saved: Map<stri
     {
       key: 'price', title: 'Price feels high', share: Math.max(share(['price']) ?? 0, low ?? 0), base: all.length,
       evidence: `${values.filter((r) => (r.value_rating as number) <= 2).length} of ${values.length} rated ${goatPrice} as a bit high or too expensive; ${count(['price'])} non-choosers named price.`,
-      test: 'Before touching price, test showing price per 100 ml next to rivals. Only then consider a trial pack, after the founder signs off on its economics.',
+      test: study.kind === 'pack'
+        ? 'Read the pack-size result above before touching the 250 ml price: it shows whether a lower entry price brings in more GOAT buyers. Also test showing price per 100 ml next to rivals.'
+        : 'Before touching price, test showing price per 100 ml next to rivals. Only then consider a trial pack, after the founder signs off on its economics.',
       owner: 'Founder + CSM', caveat: 'A smaller pack or new price is a hypothesis. It needs unit economics before any test.',
       meaning: study.category === 'Conditioner'
         ? 'Price is the riskiest call in the plan: the conditioner already sits about 38% above where repair conditioner volume sells.'
@@ -150,9 +216,10 @@ export async function pulseData(studyId: string, demo: boolean) {
   if (!study) return null;
   const s = await db();
   const [rows, ev, participants, st, saved, decode, unanswered, declined] = await Promise.all([
-    s<Resp[]>`select session_id, arm, choice, chose_goat, choice_reasons, goat_barriers, value_rating, clarity_answer, clarity_correct,
-                     open_feedback, time_to_choice_ms, created_at
-              from responses where study_id = ${studyId} and is_demo = ${demo} order by created_at desc`,
+    s<Resp[]>`select r.session_id, r.arm, r.choice, r.chose_goat, r.choice_reasons, r.goat_barriers, r.value_rating, r.clarity_answer, r.clarity_correct,
+                     r.open_feedback, r.time_to_choice_ms, r.created_at, r.pack_factors, r.fallback_choice, p.familiarity
+              from responses r join participants p on p.id = r.session_id
+              where r.study_id = ${studyId} and r.is_demo = ${demo} order by r.created_at desc`,
     s<{ arm: string; n: number }[]>`select arm, count(distinct session_id)::int n from events where study_id = ${studyId} and is_demo = ${demo} and type = 'shelf_view' group by arm`,
     s<{ arm: string; n: number }[]>`select arm, count(*)::int n from participants where study_id = ${studyId} and is_demo = ${demo} group by arm`,
     s<{ status: string }[]>`select status from study_state where study_id = ${studyId}`,
@@ -170,9 +237,11 @@ export async function pulseData(studyId: string, demo: boolean) {
   const B = armStats(by('B'), study, expo('B'), startedN('B'));
   const ci = diffCI(A.goat.count, A.completions, B.goat.count, B.completions);
   const savedMap = new Map(saved.map((x) => [x.key.split(':')[1], x]));
-  const listings = [goatListing(study, 'A'), ...study.peers];
+  const pack = study.kind === 'pack';
+  const listings = [...goatListings(study, 'B'), ...study.peers];
+  const goatLabel = (l: { id: string; packMl: number }) => (pack ? `GOAT ${l.packMl} ml${l.id === SMALL_PACK_ID ? ' (test version only, hypothetical)' : ''}` : 'GOAT (title varies by version)');
   const pickTable = listings.map((l) => ({
-    id: l.id, brand: l.brand, title: l.isGoat ? 'GOAT (title varies by version)' : l.title, sp: l.sp, packMl: l.packMl,
+    id: l.id, brand: l.brand, title: l.isGoat ? goatLabel(l) : `${l.title}${pack ? ` · ${l.packMl} ml` : ''}`, sp: l.sp, packMl: l.packMl,
     A: A.picks[l.id] || 0, B: B.picks[l.id] || 0,
   }));
   pickTable.push({ id: 'none', brand: '-', title: 'None of these', sp: 0, packMl: 0, A: A.picks.none || 0, B: B.picks.none || 0 });
@@ -186,9 +255,11 @@ export async function pulseData(studyId: string, demo: boolean) {
   const dq = sum((d) => d.kind !== 'open');
   const du = sum((d) => d.kind === 'unknown');
   const nt = nextTests(demo, rows, study, savedMap, { questions: dq, unanswered: du, top: unanswered[0]?.question ?? null });
+  const packResult = pack ? packAnalysis(rows, study, demo) : null;
   return {
     nextTests: nt,
-    study: { id: study.id, name: study.name, businessQuestion: study.businessQuestion, assignmentLink: study.assignmentLink, measures: study.measures, limitations: study.limitations, decision: study.decision, prices: study.arms.map((a) => a.sp ?? study.goat.sp), hypothesis: study.hypothesis, variable: study.variable, arms: study.arms.map((a) => ({ id: a.id, label: a.label, goatTitle: a.goatTitle, note: a.note ?? null })), status: st[0]?.status ?? 'active', category: study.category, goatPrice: study.goat.sp, goatPack: study.goat.packMl },
+    pack: packResult,
+    study: { id: study.id, short: study.short, kind: study.kind ?? null, smallPack: pack ? goatListings(study, 'B')[1] ?? null : null, name: study.name, businessQuestion: study.businessQuestion, assignmentLink: study.assignmentLink, measures: study.measures, limitations: study.limitations, decision: study.decision, prices: study.arms.map((a) => a.sp ?? study.goat.sp), hypothesis: study.hypothesis, variable: study.variable, arms: study.arms.map((a) => ({ id: a.id, label: a.label, goatTitle: a.goatTitle, note: a.note ?? null })), status: st[0]?.status ?? 'active', category: study.category, goatPrice: study.goat.sp, goatPack: study.goat.packMl },
     mode: demo ? 'demo' : 'live',
     totals: {
       started: A.started + B.started, exposures: A.exposures + B.exposures, completions: A.completions + B.completions,
@@ -197,7 +268,7 @@ export async function pulseData(studyId: string, demo: boolean) {
     },
     arms: { A, B },
     diff: ci,
-    readout: readout(A.completions, B.completions, ci) + (study.arms.some((a) => a.sp) ? ' A lower price winning more choices shows preference, not that a cut pays: check margin, platform terms and website price first.' : ''),
+    readout: packResult ? packResult.meaning : readout(A.completions, B.completions, ci) + (study.arms.some((a) => a.sp) ? ' A lower price winning more choices shows preference, not that a cut pays: check margin, platform terms and website price first.' : ''),
     minPerArm: MIN_PER_ARM,
     picks: pickTable,
     themes: tagThemes(rows),
@@ -211,7 +282,7 @@ export async function pulseData(studyId: string, demo: boolean) {
       unansweredRecent: unanswered.map((u) => (u.n > 1 ? `${u.question} (asked ${u.n} times)` : u.question)),
     },
     recent: rows.slice(0, 25).map((r) => ({
-      id: r.session_id, arm: r.arm, choice: listings.find((l) => l.id === r.choice)?.brand ?? (r.choice === 'none' ? 'None' : r.choice),
+      id: r.session_id, arm: r.arm, choice: (() => { const l = listings.find((x) => x.id === r.choice); return l ? (l.isGoat && pack ? `GOAT ${l.packMl} ml` : l.brand) : r.choice === 'none' ? 'None' : r.choice; })(),
       choseGoat: r.chose_goat,
       barriers: r.goat_barriers.map((b) => GOAT_BARRIERS.find((x) => x.id === b)?.label ?? b),
       reasons: r.choice_reasons.map((c) => CHOICE_REASONS.find((x) => x.id === c)?.label ?? c), value: r.value_rating,
@@ -224,7 +295,8 @@ export async function exportRows(studyId: string, demo: boolean) {
   const s = await db();
   return s`select r.session_id, r.study_id, r.arm, r.choice, r.chose_goat, array_to_string(r.choice_reasons, '|') choice_reasons,
                   array_to_string(r.goat_barriers, '|') goat_barriers, r.value_rating, r.clarity_answer, r.clarity_correct,
-                  r.open_feedback, r.time_to_choice_ms, p.concern, p.familiarity, p.consent_version, r.is_demo, r.created_at
+                  r.open_feedback, r.time_to_choice_ms, array_to_string(r.pack_factors, '|') pack_factors, r.fallback_choice,
+                  p.concern, p.familiarity, p.consent_version, r.is_demo, r.created_at
            from responses r join participants p on p.id = r.session_id
            where r.study_id = ${studyId} and r.is_demo = ${demo} order by r.created_at`;
 }

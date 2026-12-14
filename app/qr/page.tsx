@@ -15,7 +15,7 @@ export default async function Page() {
   const base = `${proto}://${host}`;
   const items = [
     ...DECODE_PRODUCTS.map((p) => ({ title: `Decode · ${p.name}`, note: 'For the pack or listing image', url: `${base}/decode/${p.slug}?src=qr` })),
-    ...STUDIES.map((s) => ({ title: `Shopper study · ${s.category}`, note: 'For recruiting shoppers', url: `${base}/s/${s.id}` })),
+    ...STUDIES.map((s) => ({ title: `Shopper study · ${s.short}`, note: 'For recruiting shoppers', url: `${base}/s/${s.id}` })),
   ];
   const svgs = await Promise.all(items.map((i) => QRCode.toString(i.url, { type: 'svg', margin: 1, color: { dark: '#1f3d2f', light: '#ffffff' } })));
   return (

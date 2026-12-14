@@ -21,6 +21,10 @@ type Props = {
   consentVersion: string;
   decodeProduct: string;
   goatId: string;
+  kind?: 'pack' | null;
+  packFactors?: Opt[];
+  packFallback?: Opt[];
+  smallPackId?: string;
 };
 
 type Saved = {
@@ -36,6 +40,8 @@ type Saved = {
   value?: number;
   clarity?: string;
   feedback: string;
+  packFactors?: string[];
+  fallback?: string;
 };
 
 const STEPS = ['Consent', 'About you', 'Task', 'Shelf', 'Why', 'GOAT', 'Last word', 'Done'];
@@ -153,8 +159,13 @@ export default function StudyFlow(p: Props) {
   }, [step]);
 
   const goat = useMemo(() => s?.shelf.find((l) => l.id === p.goatId), [s, p.goatId]);
+  const goats = useMemo(() => (s?.shelf ?? []).filter((l) => l.isGoat), [s]);
   const chose = s?.choice;
-  const choseGoat = chose === p.goatId;
+  const choseGoat = goats.some((l) => l.id === chose);
+  const pack = p.kind === 'pack';
+  const choseSmall = pack && chose === p.smallPackId;
+  const factors = s?.packFactors ?? [];
+  const packOk = !pack || (factors.length > 0 && (!choseSmall || !!s?.fallback));
 
   async function start() {
     setBusy(true); setErr(null);
@@ -184,7 +195,7 @@ export default function StudyFlow(p: Props) {
   function choose(id: string) {
     if (!s) return;
     const ms = s.shelfStart ? Date.now() - s.shelfStart : undefined;
-    const next = { ...s, choice: id, choiceMs: s.choiceMs ?? ms, reasons: [], barriers: [], step: 4 };
+    const next = { ...s, choice: id, choiceMs: s.choiceMs ?? ms, reasons: [], barriers: [], packFactors: [], fallback: undefined, step: 4 };
     persist(next);
     setOpen(null);
     setStep(4);
@@ -198,6 +209,13 @@ export default function StudyFlow(p: Props) {
     persist({ ...s, [field]: cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] });
   }
 
+  function toggleFactor(id: string) {
+    if (!s) return;
+    const cur = s.packFactors ?? [];
+    const next = cur.includes(id) ? cur.filter((x) => x !== id) : id === 'none' ? ['none'] : [...cur.filter((x) => x !== 'none'), id];
+    persist({ ...s, packFactors: next });
+  }
+
   async function submit() {
     if (!s || busy) return;
     setBusy(true); setErr(null);
@@ -207,6 +225,7 @@ export default function StudyFlow(p: Props) {
         choiceReasons: s.choice === 'none' ? [] : s.reasons,
         goatBarriers: choseGoat ? [] : s.barriers,
         valueRating: s.value, clarity: s.clarity, feedback: s.feedback, timeToChoiceMs: s.choiceMs ?? null,
+        ...(pack ? { packFactors: factors, fallback: choseSmall ? s.fallback ?? null : null } : {}),
       });
       go(7);
     } catch (e) {
@@ -367,19 +386,38 @@ export default function StudyFlow(p: Props) {
             )}
             {!choseGoat && (
               <>
-                <h2 style={{ fontSize: '1rem', marginTop: 8 }}>There was also a GOAT product on the shelf. What held you back from it?</h2>
-                <div className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, margin: '8px 0' }}>
-                  {goat && <Bottle tint={goat.tint} goat label="GOAT" size={48} />}
-                  <div className="small">{goat?.title}<br /><b>₹{goat?.sp}</b> <s className="muted">₹{goat?.mrp}</s> · {goat?.packMl} ml</div>
-                </div>
+                <h2 style={{ fontSize: '1rem', marginTop: 8 }}>{goats.length > 1 ? 'There were also GOAT products on the shelf. What held you back from them?' : 'There was also a GOAT product on the shelf. What held you back from it?'}</h2>
+                {goats.map((g) => (
+                  <div key={g.id} className="card" style={{ display: 'flex', gap: 12, alignItems: 'center', padding: 12, margin: '8px 0' }}>
+                    <Bottle tint={g.tint} goat label="GOAT" size={48} />
+                    <div className="small">{g.title}<br /><b>₹{g.sp}</b> <s className="muted">₹{g.mrp}</s> · {g.packMl} ml</div>
+                  </div>
+                ))}
                 <div className="choice-list">
                   {p.barriers.map((r) => <Choice key={r.id} label={r.label} on={s.barriers.includes(r.id)} onClick={() => toggle('barriers', r.id)} />)}
                 </div>
               </>
             )}
+            {pack && (
+              <>
+                <h2 style={{ fontSize: '1rem', marginTop: 8 }} id="q-factors">Which of these mattered in your choice?</h2>
+                <p className="muted small">Pick all that apply.</p>
+                <div className="choice-list" aria-labelledby="q-factors">
+                  {(p.packFactors ?? []).map((r) => <Choice key={r.id} label={r.label} on={factors.includes(r.id)} onClick={() => toggleFactor(r.id)} />)}
+                </div>
+              </>
+            )}
+            {choseSmall && (
+              <>
+                <h2 style={{ fontSize: '1rem', marginTop: 8 }} id="q-fallback">If this {goats.find((g) => g.id === p.smallPackId)?.packMl ?? 100} ml pack had not been on the shelf, what would you have done?</h2>
+                <div className="choice-list" role="radiogroup" aria-labelledby="q-fallback">
+                  {(p.packFallback ?? []).map((o) => <Choice key={o.id} radio label={o.label} on={s.fallback === o.id} onClick={() => persist({ ...s, fallback: o.id })} />)}
+                </div>
+              </>
+            )}
             <div style={{ display: 'flex', gap: 10 }}>
               <button className="btn ghost" onClick={() => go(3)}>Back to shelf</button>
-              <button className="btn" style={{ flex: 1 }} disabled={(chose !== 'none' && !s.reasons.length) || (!choseGoat && !s.barriers.length)} onClick={() => go(5)}>Continue</button>
+              <button className="btn" style={{ flex: 1 }} disabled={(chose !== 'none' && !s.reasons.length) || (!choseGoat && !s.barriers.length) || !packOk} onClick={() => go(5)}>Continue</button>
             </div>
           </section>
         )}

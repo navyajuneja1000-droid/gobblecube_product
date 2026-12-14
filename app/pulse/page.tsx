@@ -19,5 +19,5 @@ export default async function Page() {
     );
   }
   if (!(await isBrand())) return <Login />;
-  return <Dashboard studies={STUDIES.map((s) => ({ id: s.id, name: s.name, category: s.category }))} />;
+  return <Dashboard studies={STUDIES.map((s) => ({ id: s.id, name: s.name, category: s.category, short: s.short }))} />;
 }

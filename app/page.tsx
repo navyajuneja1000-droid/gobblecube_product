@@ -34,8 +34,8 @@ export default function Home() {
           <div className="card">
             <div className="step-n">01 · Test</div>
             <h3>Shelf Simulator</h3>
-            <p className="small muted">A realistic search shelf of real rival listings from the case data. Each shopper randomly sees one version of the GOAT listing. Running now: the shampoo title (benefit vs technology) and the conditioner price (₹469 vs ₹399).</p>
-            <Link href="/s/shampoo-copy-v1?demo=1" className="small">Try a demo run</Link>
+            <p className="small muted">A realistic search shelf of real rival listings from the case data. Each shopper randomly sees one version of the shelf. Three tests are ready to run: the shampoo title (benefit vs technology), the conditioner price (₹469 vs ₹399), and whether a 100 ml shampoo brings in more GOAT buyers. Results so far are demo data, not real shoppers.</p>
+            <Link href="/s/shampoo-copy-v1?demo=1" className="small">Try a demo run</Link> · <Link href="/s/shampoo-pack-v1?demo=1" className="small">Pack-size demo</Link>
           </div>
           <div className="card">
             <div className="step-n">02 · Explain</div>

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import StudyFlow from './StudyFlow';
-import { getStudy, CHOICE_REASONS, GOAT_BARRIERS, CONCERNS, FAMILIARITY, VALUE_SCALE, CONSENT_VERSION } from '@/lib/catalog';
+import { getStudy, CHOICE_REASONS, GOAT_BARRIERS, CONCERNS, FAMILIARITY, VALUE_SCALE, CONSENT_VERSION, PACK_FACTORS, PACK_FALLBACK, SMALL_PACK_ID } from '@/lib/catalog';
 
 export const metadata: Metadata = { title: 'Shopper study · GOAT Growth Lab' };
 export const dynamic = 'force-dynamic';
@@ -27,6 +27,10 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       consentVersion={CONSENT_VERSION}
       decodeProduct={study.decodeProduct}
       goatId={study.goat.id}
+      kind={study.kind ?? null}
+      packFactors={study.kind === 'pack' ? [...PACK_FACTORS] : undefined}
+      packFallback={study.kind === 'pack' ? [...PACK_FALLBACK] : undefined}
+      smallPackId={study.kind === 'pack' ? SMALL_PACK_ID : undefined}
     />
   );
 }

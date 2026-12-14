@@ -110,6 +110,8 @@ const SCHEMA = [
     primary key (study_id, key)
   )`,
   `create table if not exists demo_seed (study_id text primary key, seeded_at timestamptz not null default now())`,
+  `alter table responses add column if not exists pack_factors text[] not null default '{}'`,
+  `alter table responses add column if not exists fallback_choice text`,
   `create index if not exists events_study on events (study_id, is_demo)`,
   `create index if not exists responses_study on responses (study_id, is_demo)`,
 ];

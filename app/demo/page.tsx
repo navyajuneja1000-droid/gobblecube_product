@@ -13,7 +13,8 @@ const MAP = [
   ['The conditioner sits about 38% above where repair conditioner volume sells; the riskiest call in the plan', 'Conditioner price test: ₹469 (website) vs ₹399 test price, same listing', 'Hold website parity, or check margin for a lower app price'],
   ['GOAT’s ratings and repeat come from its own website, not from app shoppers who have never heard of it', 'Every shopper who skips GOAT says why: unknown brand, price, unclear, not noticed, pack', 'Which fix comes first: trust, clarity, price or visibility'],
   ['No first-party data from quick commerce: platforms keep the customer', 'GOAT Decode by QR: consented questions, helpful votes and unanswered gaps', 'Which answers to add to the listing and pack copy'],
-  ['Both second slots are deferred until the first products earn them', 'Pulse tracks evidence by product and version over time', 'Whether each next product has its own case: demand, buyers, margin'],
+  ['A rival’s 100 ml bond-repair shampoo sells about twice the bottles of its 250 ml, but GOAT’s 250 ml is already cheaper than that rival’s', 'Pack-size test: 250 ml alone vs 250 ml plus a hypothetical 100 ml at ₹219, same rivals', 'Whether a 100 ml is worth costing: does it add GOAT buyers or just move them'],
+  ['Rosemary and a second conditioner wait until they earn a slot', 'Pulse tracks evidence by product and version over time', 'Whether each next product has its own case: demand, buyers, margin'],
 ];
 
 export default async function Tour({ searchParams }: { searchParams: Promise<{ step?: string }> }) {
@@ -39,12 +40,12 @@ export default async function Tour({ searchParams }: { searchParams: Promise<{ s
           <div className="tour-grid">
             <div>
               <div className="eyebrow">Step 1 · The launch call</div>
-              <h1>Launch bond repair on Blipto, Instakit and Zepkit. Hold the other two slots.</h1>
+              <h1>Launch bond repair on Blipto, Instakit and Zepkit. Test a 100 ml trial pack next.</h1>
               <p>From six months of sales and search data across the three apps, the recommendation is to enter the repair need with GOAT&apos;s two proven repair products, at the same price shoppers pay on GOAT&apos;s website.</p>
               <ul className="small">
                 <li>Repair is growing on last year, not just this quarter, with fewer sponsored results than hairfall.</li>
                 <li>These two products already make 50% of GOAT&apos;s revenue (rated 4.5 and 4.4, 31% and 27% re-order within 90 days).</li>
-                <li>Second slots wait until the first products earn them.</li>
+                <li>Next in line: a 100 ml Bond Repair trial pack, only if a shelf test shows it adds buyers and the pack makes money. Rosemary after that.</li>
               </ul>
             </div>
             <div className="card tour-packs">
@@ -85,6 +86,7 @@ export default async function Tour({ searchParams }: { searchParams: Promise<{ s
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <Link className="btn" href="/s/shampoo-copy-v1?demo=1">Shampoo listing test</Link>
                 <Link className="btn ghost" href="/s/conditioner-price-v1?demo=1">Conditioner price test</Link>
+                <Link className="btn ghost" href="/s/shampoo-pack-v1?demo=1">Shampoo pack-size test</Link>
               </div>
             </div>
             <div className="card small">
@@ -140,6 +142,7 @@ export default async function Tour({ searchParams }: { searchParams: Promise<{ s
             <div className="grid g2" style={{ marginTop: 14 }}>
               <div className="card"><h3>Listing title</h3><p className="small">Use the benefit-led title only if it is picked more often and the 95% range of the gap stays above zero, with a gap big enough to matter. 30 shoppers per version is the minimum before reading results, not proof. If there is no clear preference, the test hasn&apos;t settled it: keep either title and test with more shoppers.</p></div>
               <div className="card"><h3>Conditioner price</h3><p className="small">More shoppers picking ₹399 shows preference, not that a cut pays. Before any change, check extra demand against margin per unit, platform terms, promo funding and the website price. Until then, hold ₹469 and stock small. ₹399 is a test price, not the plan.</p></div>
+              <div className="card"><h3>100 ml trial pack</h3><p className="small">Cost it only if more shoppers pick a GOAT pack when the 100 ml is on the shelf, not just 250 ml buyers moving down. Even then, packaging, margin, platform terms and manufacturing come first. ₹219 is a test price, not a plan.</p></div>
               <div className="card"><h3>Next products</h3><p className="small">Bond Repair doing well does not release Rosemary or a second conditioner. Each must show its own demand, a distinct reason to buy, margin, ops capacity, and that it adds buyers rather than taking Bond Repair&apos;s.</p></div>
               <div className="card"><h3>Product education</h3><p className="small">Get approved answers for the top Decode gaps and put the most common one on the listing. Cheapest fix on the list.</p></div>
             </div>

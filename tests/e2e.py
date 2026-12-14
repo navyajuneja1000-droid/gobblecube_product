@@ -122,7 +122,7 @@ with sync_playwright() as p:
 
     # QR page
     qr = br.new_context(viewport={'width': 1200, 'height': 800}).new_page(); qr.goto(B + '/qr')
-    ok('QR page renders 4 codes', qr.locator('svg[viewBox]').count() >= 4)
+    ok('QR page renders 5 codes (2 Decode + 3 studies)', qr.locator('svg[viewBox]').count() >= 5, str(qr.locator('svg[viewBox]').count()))
     qr.screenshot(path=SH + 'd_qr.png')
     # keyboard: tab to first button on consent
     k = br.new_context(viewport={'width': 390, 'height': 844}).new_page(); k.goto(B + '/s/conditioner-price-v1'); k.wait_for_selector('text=Help a haircare brand')

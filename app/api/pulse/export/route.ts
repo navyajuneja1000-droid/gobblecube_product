@@ -16,7 +16,7 @@ export const GET = handler(async (req: Request) => {
   if (!getStudy(study)) return fail(404, 'no_study', 'Unknown study.');
   const demo = u.searchParams.get('mode') === 'demo';
   const rows = await exportRows(study, demo);
-  const cols = ['session_id', 'study_id', 'arm', 'choice', 'chose_goat', 'choice_reasons', 'goat_barriers', 'value_rating', 'clarity_answer', 'clarity_correct', 'open_feedback', 'time_to_choice_ms', 'concern', 'familiarity', 'consent_version', 'is_demo', 'created_at'];
+  const cols = ['session_id', 'study_id', 'arm', 'choice', 'chose_goat', 'choice_reasons', 'goat_barriers', 'value_rating', 'clarity_answer', 'clarity_correct', 'open_feedback', 'time_to_choice_ms', 'pack_factors', 'fallback_choice', 'concern', 'familiarity', 'consent_version', 'is_demo', 'created_at'];
   const csv = [cols.join(','), ...rows.map((r) => cols.map((c) => cell((r as Record<string, unknown>)[c])).join(','))].join('\n');
   return new Response('﻿' + csv, {
     headers: {
