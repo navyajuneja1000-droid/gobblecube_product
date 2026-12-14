@@ -2,7 +2,7 @@
 
 Environment: production build (`next build && next start`), Postgres wire protocol via PGlite, headless Chrome (Playwright).
 
-## Pack-size study (added 14 Dec 2026): 53/53 passed
+## Pack-size study (added 14 Dec 2026): 56/56 passed
 `tests/e2e_pack.py`. Both arms through the real mobile UI (control: 250 ml only; test: 250 ml + hypothetical 100 ml at ₹219),
 server validation (control cannot submit the 100 ml; pack questions and the self-reported fallback are required where they apply),
 Pulse calculations checked against an independent Wilson/Newcombe calculation, verdict rules, live/demo separation, CSV fields,

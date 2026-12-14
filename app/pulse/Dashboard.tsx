@@ -20,7 +20,7 @@ type Pack = {
   total: Pair; large: Pair; smallB: Rate; newcomers: Pair & { smallB: Rate };
   factors: { A: { id: string; label: string; count: number }[]; B: { id: string; label: string; count: number }[]; small: { id: string; label: string; count: number }[]; nA: number; nB: number; nSmall: number };
   fallback: { id: string; label: string; count: number }[]; fallbackBase: number; selfReport: string;
-  verdict: string; meaning: string; next: string; caveat: string; confidence: string;
+  verdict: string; meaning: string; next: string; caveat: string; economics: string; confidence: string;
 };
 type NextTest = { key: string; title: string; meaning: string; confidence: string; signal: string; evidence: string; share: number | null; base: number; level: string; test: string; owner: string; status: string; note: string | null; caveat?: string };
 type Data = {
@@ -94,7 +94,7 @@ function PackSection({ pk, small }: { pk: Pack; small: { packMl: number; sp: num
         ))}</tbody>
       </table></div>
       <div className={`notice ${pk.verdict === 'adds' || pk.verdict === 'shifts' || pk.verdict === 'fewer' ? 'info' : ''}`} style={{ marginTop: 12 }}>
-        <b>What it means:</b> {pk.meaning}<div style={{ marginTop: 4 }}><b>Do next:</b> {pk.next}</div><div className="tiny" style={{ color: 'var(--amber)', marginTop: 4 }}>{pk.caveat}</div>
+        <b>What it means:</b> {pk.meaning}<div style={{ marginTop: 4 }}><b>Do next:</b> {pk.next}</div><div className="small" style={{ marginTop: 4 }}><b>The money test:</b> {pk.economics}</div><div className="tiny" style={{ color: 'var(--amber)', marginTop: 4 }}>{pk.caveat}</div>
       </div>
       <div className="grid g2" style={{ marginTop: 14 }}>
         <div>

@@ -57,6 +57,7 @@ function packAnalysis(rows: Resp[], study: Study, demoMode: boolean) {
     shifts: 'Do not develop the 100 ml as a way to win new buyers. Revisit only if price or pack size becomes the main objection to the 250 ml.',
     unclear: 'Run more shoppers. If total GOAT choice still does not move, the 100 ml is not a priority.',
   };
+  const economics = 'Every 100 minis sold at ₹219 bring ₹21,900. If 43 of those buyers would otherwise have bought the ₹509 bottle, total sales do not grow; profit needs real cost data.';
   const caveat = 'Even a clear lift only justifies costing the pack: packaging cost, margin, platform terms and manufacturing come first. Simulated choices are not sales.';
   const fb250 = fallback.find((f) => f.id === 'goat_250')?.count ?? 0;
   const selfReport = smallPickers.length
@@ -69,7 +70,7 @@ function packAnalysis(rows: Resp[], study: Study, demoMode: boolean) {
     total, large, smallB, newcomers,
     factors: { A: factorRows(A), B: factorRows(B), small: factorRows(smallPickers), nA: A.length, nB: B.length, nSmall: smallPickers.length },
     fallback, fallbackBase: smallPickers.length, selfReport,
-    verdict, meaning: MEANING[verdict], next: NEXT[verdict], caveat, confidence,
+    verdict, meaning: MEANING[verdict], next: NEXT[verdict], caveat, economics, confidence,
   };
 }
 
@@ -172,7 +173,7 @@ function nextTests(demoMode: boolean, all: Resp[], study: Study, saved: Map<stri
         : 'Before touching price, test showing price per 100 ml next to rivals. Only then consider a trial pack, after the founder signs off on its economics.',
       owner: 'Founder + CSM', caveat: 'A smaller pack or new price is a hypothesis. It needs unit economics before any test.',
       meaning: study.category === 'Conditioner'
-        ? 'Price is the riskiest call in the plan: the conditioner already sits about 38% above where repair conditioner volume sells.'
+        ? 'Price is the riskiest call in the plan: the conditioner already sits about 43% above what shoppers spend per 100 ml on repair conditioner.'
         : 'If many find the price high, website parity may cost trial on the apps; check against the premium rivals GOAT sits beside.',
     },
     {

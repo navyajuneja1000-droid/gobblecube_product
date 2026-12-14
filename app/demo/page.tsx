@@ -10,7 +10,7 @@ const STEPS = ['The launch call', 'What data can’t tell us', 'Try the shelf', 
 
 const MAP = [
   ['Repair demand is growing (searches +59–64% on last year), but GOAT’s bond technology is not unique on the shelf', 'Shampoo listing test: benefit-led vs technology-led title, same price and pack', 'Which title to launch with'],
-  ['The conditioner sits about 38% above where repair conditioner volume sells; the riskiest call in the plan', 'Conditioner price test: ₹469 (website) vs ₹399 test price, same listing', 'Hold website parity, or check margin for a lower app price'],
+  ['The conditioner sits about 43% above what shoppers spend per 100 ml on repair conditioner; the riskiest call in the plan', 'Conditioner price test: ₹469 (website) vs ₹399 test price, same listing', 'Keep the website price, or check margin for a lower app price'],
   ['GOAT’s ratings and repeat come from its own website, not from app shoppers who have never heard of it', 'Every shopper who skips GOAT says why: unknown brand, price, unclear, not noticed, pack', 'Which fix comes first: trust, clarity, price or visibility'],
   ['No first-party data from quick commerce: platforms keep the customer', 'GOAT Decode by QR: consented questions, helpful votes and unanswered gaps', 'Which answers to add to the listing and pack copy'],
   ['A rival’s 100 ml bond-repair shampoo sells about twice the bottles of its 250 ml, but GOAT’s 250 ml is already cheaper than that rival’s', 'Pack-size test: 250 ml alone vs 250 ml plus a hypothetical 100 ml at ₹219, same rivals', 'Whether a 100 ml is worth costing: does it add GOAT buyers or just move them'],
@@ -40,12 +40,12 @@ export default async function Tour({ searchParams }: { searchParams: Promise<{ s
           <div className="tour-grid">
             <div>
               <div className="eyebrow">Step 1 · The launch call</div>
-              <h1>Launch bond repair on Blipto, Instakit and Zepkit. Test a 100 ml trial pack next.</h1>
+              <h1>Launch bond repair on all three apps. Pilot a 100 ml on Zepkit, if it pays.</h1>
               <p>From six months of sales and search data across the three apps, the recommendation is to enter the repair need with GOAT&apos;s two proven repair products, at the same price shoppers pay on GOAT&apos;s website.</p>
               <ul className="small">
-                <li>Repair is growing on last year, not just this quarter, with fewer sponsored results than hairfall.</li>
+                <li>Repair is growing on last year, not just this quarter: repair shampoo +22% (+16% on products that sold in both quarters), with fewer sponsored results than hairfall.</li>
                 <li>These two products already make 50% of GOAT&apos;s revenue (rated 4.5 and 4.4, 31% and 27% re-order within 90 days).</li>
-                <li>Next in line: a 100 ml Bond Repair trial pack, only if a shelf test shows it adds buyers and the pack makes money. Rosemary after that.</li>
+                <li>Shampoo slot 2: a 100 ml Bond Repair at ₹219 as a conditional pilot on Zepkit, only if it adds buyers and the pack makes money. Rosemary waits; the second conditioner slot stays open.</li>
               </ul>
             </div>
             <div className="card tour-packs">
